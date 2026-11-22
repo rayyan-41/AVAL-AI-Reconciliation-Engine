@@ -1,50 +1,33 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<?import javafx.scene.control.Button?>
-<?import javafx.scene.control.Label?>
-<?import javafx.scene.control.ToggleButton?>
-<?import javafx.scene.layout.BorderPane?>
-<?import javafx.scene.layout.HBox?>
-<?import javafx.scene.layout.StackPane?>
-<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
 
-<BorderPane prefWidth="1200" prefHeight="800"
-    xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+<BorderPane prefWidth="1200" prefHeight="800" styleClass="workspace-shell"
+    xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
     fx:controller="aval.ui.controller.WorkspaceController">
-
   <top>
-    <HBox styleClass="ws-topbar" alignment="CENTER_LEFT">
-
-      <!-- Company identity tab -->
-      <HBox styleClass="ws-co-tab" alignment="CENTER_LEFT" spacing="10">
-        <VBox alignment="CENTER_LEFT">
-          <Label fx:id="wsCompanyName" styleClass="ws-co-name" />
-          <Label fx:id="wsCompanyId"   styleClass="ws-co-id" />
+    <VBox>
+      <HBox styleClass="work-masthead" alignment="CENTER_LEFT" spacing="16">
+        <Label text="AIRE" styleClass="work-brand" />
+        <Region styleClass="work-separator" />
+        <VBox HBox.hgrow="ALWAYS" minWidth="0" spacing="3">
+          <Label fx:id="wsCompanyName" styleClass="work-client" />
+          <Label fx:id="wsCompanyId" styleClass="work-detail" />
         </VBox>
+        <CheckBox fx:id="reduceMotion" text="Reduce motion" styleClass="work-motion" />
+        <Button text="Back to clients" styleClass="work-back" onAction="#handleExit" />
       </HBox>
-
-      <!-- Tab nav (ToggleGroup) — numbered to read as a guided workflow -->
-      <HBox fx:id="tabNav" alignment="CENTER_LEFT" HBox.hgrow="ALWAYS">
-        <ToggleButton fx:id="tabFinance"  text="1 · Overview"
-            styleClass="ws-tab" onAction="#showFinance" />
-        <ToggleButton fx:id="tabRecon"    text="2 · Reconciliation"
-            styleClass="ws-tab" onAction="#showRecon" />
-        <ToggleButton fx:id="tabManual"   text="3 · Review &amp; Approve"
-            styleClass="ws-tab" onAction="#showManual"
-            disable="true" />
-        <ToggleButton fx:id="tabReport"   text="4 · Report"
-            styleClass="ws-tab" onAction="#showReport"
-            disable="true" />
+      <HBox styleClass="work-nav" alignment="CENTER_LEFT" spacing="6">
+        <ToggleButton fx:id="tabFinance" text="Overview" styleClass="work-tab" onAction="#showFinance" />
+        <ToggleButton fx:id="tabRecon" text="Reconcile" styleClass="work-tab" onAction="#showRecon" />
+        <ToggleButton fx:id="tabManual" text="Review" styleClass="work-tab" onAction="#showManual" disable="true">
+          <tooltip><Tooltip text="Run reconciliation to open review." /></tooltip>
+        </ToggleButton>
+        <ToggleButton fx:id="tabReport" text="Report" styleClass="work-tab" onAction="#showReport" disable="true">
+          <tooltip><Tooltip text="Complete review to open the report." /></tooltip>
+        </ToggleButton>
       </HBox>
-
-      <!-- Exit -->
-      <Button text="Exit Workspace" styleClass="btn-exit"
-              onAction="#handleExit" />
-    </HBox>
+    </VBox>
   </top>
-
-  <center>
-    <!-- Sub-views loaded programmatically into this StackPane -->
-    <StackPane fx:id="contentPane" />
-  </center>
-
+  <center><StackPane fx:id="contentPane" /></center>
 </BorderPane>

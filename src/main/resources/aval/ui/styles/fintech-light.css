@@ -916,3 +916,21 @@
     -fx-background-color: -fx-accent-hover;
     -fx-border-color: -fx-accent-hover;
 }
+
+/* Workspace chrome */
+.workspace-shell { -fx-background-color: #f5f4f7; }
+.work-masthead { -fx-background-color: #211a2b; -fx-padding: 16 26; }
+.work-brand { -fx-font-size: 25px; -fx-font-weight: bold; -fx-text-fill: #f7c2d3; }
+.work-separator { -fx-pref-width: 1; -fx-pref-height: 30; -fx-background-color: #64576b; }
+.work-client { -fx-text-fill: #ffffff; -fx-font-size: 17px; -fx-font-weight: bold; }
+.work-detail, .work-motion { -fx-text-fill: #ddd0e2; -fx-font-size: 12px; }
+.work-back { -fx-background-color: #3a2d43; -fx-background-radius: 8; -fx-text-fill: white; -fx-padding: 8 13; }
+.work-back:hover { -fx-background-color: #554061; }
+.work-nav { -fx-background-color: white; -fx-padding: 8 24; -fx-border-color: transparent transparent #e1dce6 transparent; }
+.work-tab { -fx-background-color: transparent; -fx-background-radius: 8; -fx-text-fill: #51475c; -fx-padding: 8 15; -fx-font-weight: bold; }
+.work-tab:hover { -fx-background-color: #f2edf5; }
+.work-tab:selected { -fx-background-color: #f6e5ed; -fx-text-fill: #811942; }
+.work-tab:disabled { -fx-opacity: 0.56; }
+.work-tab:focused, .work-back:focused, .work-motion:focused {
+    -fx-border-color: #cb527e; -fx-border-radius: 8; -fx-border-width: 2; -fx-border-insets: -2;
+}

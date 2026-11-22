@@ -6,21 +6,22 @@ import aval.domain.core.ClientOrganization;
 import aval.domain.core.ReconciliationWorkspace;
 import aval.persistence.DataStore;
 import aval.ui.MainUIContext;
+import aval.ui.util.UIAnimationUtil;
 import java.util.ArrayList;
 import java.util.List;
-import javafx.animation.FadeTransition;
+import javafx.animation.Animation;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
-import javafx.util.Duration;
 
 public class WorkspaceController implements IWorkspaceController {
 
@@ -53,10 +54,23 @@ public class WorkspaceController implements IWorkspaceController {
     private FinanceController financeController;
     private ManualCheckController manualCheckController;
     private ReportController reportController;
+    @FXML
+    private CheckBox reduceMotion;
+
     private Node activeView;
+    private Animation pageEntrance;
 
     public void initialize() {
         MainUIContext.getInstance().setWorkspaceController(this);
+        reduceMotion.setSelected(UIAnimationUtil.isReducedMotion());
+        reduceMotion.setOnAction(event -> {
+            UIAnimationUtil.setReducedMotion(reduceMotion.isSelected());
+            if (reduceMotion.isSelected() && pageEntrance != null) {
+                pageEntrance.stop();
+                activeView.setOpacity(1);
+                activeView.setTranslateY(0);
+            }
+        });
         ClientOrganization client =
             MainUIContext.getInstance().getActiveClient();
         if (client != null) {
@@ -241,57 +255,24 @@ public class WorkspaceController implements IWorkspaceController {
     }
 
     private void showView(Node view, Runnable onShown) {
-        if (view == null) {
-            return;
-        }
-        if (activeView == view) {
-            if (onShown != null) {
-                onShown.run();
+        if (view != null && view != activeView) {
+            if (pageEntrance != null) {
+                pageEntrance.stop();
             }
-            return;
-        }
-
-        if (activeView == null) {
-            contentPane
-                .getChildren()
-                .forEach(n -> {
-                    boolean isTarget = n == view;
-                    n.setVisible(isTarget);
-                    n.setManaged(isTarget);
-                    n.setOpacity(1.0);
-                });
+            boolean animate = activeView != null;
             activeView = view;
+            for (Node child : contentPane.getChildren()) {
+                boolean selected = child == view;
+                child.setVisible(selected);
+                child.setManaged(selected);
+                child.setOpacity(1);
+                child.setTranslateY(0);
+            }
+            pageEntrance = animate ? UIAnimationUtil.reveal(view) : null;
             if (onShown != null) {
                 onShown.run();
             }
-            return;
         }
-
-        Node previous = activeView;
-        FadeTransition fadeOut = new FadeTransition(Duration.millis(250), previous);
-        fadeOut.setFromValue(1.0);
-        fadeOut.setToValue(0.0);
-        fadeOut.setOnFinished(e -> {
-            previous.setVisible(false);
-            previous.setManaged(false);
-            previous.setOpacity(1.0);
-
-            view.setVisible(true);
-            view.setManaged(true);
-            view.setOpacity(0.0);
-
-            FadeTransition fadeIn = new FadeTransition(Duration.millis(250), view);
-            fadeIn.setFromValue(0.0);
-            fadeIn.setToValue(1.0);
-            fadeIn.setOnFinished(e2 -> {
-                activeView = view;
-                if (onShown != null) {
-                    onShown.run();
-                }
-            });
-            fadeIn.play();
-        });
-        fadeOut.play();
     }
 
     @FXML

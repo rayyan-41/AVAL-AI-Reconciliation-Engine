@@ -1,6 +1,7 @@
 package aval.ui.util;
 
 import java.util.List;
+import javafx.animation.Animation;
 import javafx.animation.FadeTransition;
 import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
@@ -18,13 +19,43 @@ import javafx.util.Duration;
 
 public final class UIAnimationUtil {
 
+    private static final Object SCALE_ANIMATION = new Object();
+    private static boolean reducedMotion = Boolean.getBoolean("aval.reduceMotion");
+
     private UIAnimationUtil() {}
+
+    public static boolean isReducedMotion() {
+        return reducedMotion;
+    }
+
+    public static void setReducedMotion(boolean reduced) {
+        reducedMotion = reduced;
+    }
+
+    public static Animation reveal(Node node) {
+        if (reducedMotion) {
+            return null;
+        }
+        FadeTransition fade = new FadeTransition(Duration.millis(165), node);
+        fade.setFromValue(0.55);
+        fade.setToValue(1);
+        TranslateTransition slide = new TranslateTransition(Duration.millis(165), node);
+        slide.setFromY(6);
+        slide.setToY(0);
+        ParallelTransition transition = new ParallelTransition(fade, slide);
+        transition.setInterpolator(Interpolator.EASE_OUT);
+        transition.play();
+        return transition;
+    }
 
     public static void playStaggeredEntrance(
         List<? extends Node> nodes,
         Duration perItemDuration,
         Duration stagger
     ) {
+        if (reducedMotion) {
+            return;
+        }
         for (int i = 0; i < nodes.size(); i++) {
             Node node = nodes.get(i);
             node.setOpacity(0);
@@ -52,16 +83,18 @@ public final class UIAnimationUtil {
         int decimals,
         String suffix
     ) {
+        if (reducedMotion) {
+            targetLabel.setText(formatNumber(target, decimals, suffix));
+            return;
+        }
         DoubleProperty value = new SimpleDoubleProperty(0);
         value.addListener((obs, oldVal, newVal) -> {
-            String fmt = decimals > 0 ? "%." + decimals + "f" : "%.0f";
-            String text = String.format(fmt, newVal.doubleValue());
-            targetLabel.setText(text + (suffix == null ? "" : suffix));
+            targetLabel.setText(formatNumber(newVal.doubleValue(), decimals, suffix));
         });
 
         Timeline timeline = new Timeline(
             new KeyFrame(Duration.ZERO, new KeyValue(value, 0)),
-            new KeyFrame(Duration.millis(1000), new KeyValue(value, target, Interpolator.EASE_BOTH))
+            new KeyFrame(Duration.millis(290), new KeyValue(value, target, Interpolator.EASE_BOTH))
         );
         timeline.play();
     }
@@ -90,11 +123,25 @@ public final class UIAnimationUtil {
         dropZone.setStyle("");
     }
 
+    private static String formatNumber(double value, int decimals, String suffix) {
+        return String.format("%." + decimals + "f", value) + (suffix == null ? "" : suffix);
+    }
+
     private static void animateScale(Node node, double to, Duration duration) {
+        if (node.getProperties().remove(SCALE_ANIMATION) instanceof Animation previous) {
+            previous.stop();
+        }
+        if (reducedMotion || node.isDisabled()) {
+            node.setScaleX(1);
+            node.setScaleY(1);
+            return;
+        }
         ScaleTransition st = new ScaleTransition(duration, node);
         st.setToX(to);
         st.setToY(to);
         st.setInterpolator(Interpolator.EASE_BOTH);
+        node.getProperties().put(SCALE_ANIMATION, st);
+        st.setOnFinished(event -> node.getProperties().remove(SCALE_ANIMATION, st));
         st.play();
     }
 }
