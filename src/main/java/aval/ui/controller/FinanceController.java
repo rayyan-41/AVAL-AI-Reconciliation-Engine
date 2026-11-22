@@ -25,8 +25,8 @@ import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.layout.GridPane;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
+import javafx.scene.layout.TilePane;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 
@@ -34,7 +34,7 @@ public class FinanceController {
 
     @FXML private Label fdTitle;
     @FXML private Label fdSub;
-    @FXML private HBox statRow;
+    @FXML private TilePane statRow;
     @FXML private GridPane coGrid;
     @FXML private GridPane srcGrid;
     @FXML private GridPane policyGrid;
@@ -148,13 +148,16 @@ public class FinanceController {
 
     private VBox makeStatCard(String label, String value, String sub, String valColour) {
         VBox card = new VBox(8);
-        card.getStyleClass().add("stat-card");
-        UIAnimationUtil.applyHoverLift(card);
-        HBox.setHgrow(card, Priority.ALWAYS);
+        card.getStyleClass().add("summary-metric");
+        card.setMaxWidth(Double.MAX_VALUE);
         Label lbl = new Label(label); lbl.getStyleClass().add("sc-label");
         Label val = new Label(value); val.getStyleClass().add("sc-value");
         val.setStyle("-fx-text-fill: #" + valColour + ";");
         Label s   = new Label(sub);   s.getStyleClass().add("sc-sub");
+        lbl.setWrapText(true);
+        lbl.setMinHeight(Region.USE_PREF_SIZE);
+        s.setWrapText(true);
+        s.setMinHeight(Region.USE_PREF_SIZE);
         card.getChildren().addAll(lbl, val, s);
         return card;
     }
@@ -163,8 +166,8 @@ public class FinanceController {
         List<Node> cards = new ArrayList<>(statRow.getChildren());
         UIAnimationUtil.playStaggeredEntrance(
             cards,
-            Duration.millis(400),
-            Duration.millis(150)
+            Duration.millis(175),
+            Duration.millis(28)
         );
 
         for (Node cardNode : cards) {
@@ -198,7 +201,7 @@ public class FinanceController {
     // =========================================================
 
     private void populateCompanyGrid(ClientOrganization client) {
-        coGrid.setHgap(30);
+        coGrid.setHgap(12);
         coGrid.setVgap(12);
         coGrid.getChildren().clear();
 
@@ -222,7 +225,7 @@ public class FinanceController {
     }
 
     private void populateSourcesGrid() {
-        srcGrid.setHgap(30);
+        srcGrid.setHgap(12);
         srcGrid.setVgap(12);
         srcGrid.getChildren().clear();
 
@@ -246,7 +249,7 @@ public class FinanceController {
     }
 
     private void populatePolicyGrid() {
-        policyGrid.setHgap(30);
+        policyGrid.setHgap(12);
         policyGrid.setVgap(12);
         policyGrid.getChildren().clear();
 

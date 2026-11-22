@@ -4,7 +4,7 @@
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.layout.GridPane?>
-<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.TilePane?>
 <?import javafx.scene.layout.VBox?>
 
 <ScrollPane fitToWidth="true" styleClass="fd-scroll"
@@ -12,28 +12,29 @@
     fx:controller="aval.ui.controller.FinanceController">
   <VBox spacing="0" style="-fx-padding: 36 40 36 40;">
 
-    <!-- Title -->
-    <Label fx:id="fdTitle" styleClass="fd-title" />
-    <Label fx:id="fdSub"   styleClass="fd-sub" />
+    <VBox styleClass="overview-content" spacing="14">
+      <VBox styleClass="reconcile-card" spacing="4">
+        <Label fx:id="fdTitle" styleClass="rev-page-title" wrapText="true" />
+        <Label fx:id="fdSub" styleClass="rev-muted" wrapText="true" />
+      </VBox>
 
-    <!-- Stat cards: injected by controller -->
-    <HBox fx:id="statRow" spacing="14" style="-fx-padding: 28 0 28 0;" />
+      <TilePane fx:id="statRow" hgap="10" vgap="10" prefColumns="5" prefTileWidth="150" />
 
-    <!-- Info cards: company profile, data sources, matching policy -->
-    <HBox spacing="18" style="-fx-padding: 0 0 28 0;">
-      <VBox styleClass="fd-card" HBox.hgrow="ALWAYS">
-        <Label text="COMPANY PROFILE" styleClass="fdc-label" />
-        <GridPane fx:id="coGrid" styleClass="meta-grid" />
-      </VBox>
-      <VBox styleClass="fd-card" HBox.hgrow="ALWAYS">
-        <Label text="DATA SOURCES" styleClass="fdc-label" />
-        <GridPane fx:id="srcGrid" styleClass="meta-grid" />
-      </VBox>
-      <VBox styleClass="fd-card" HBox.hgrow="ALWAYS">
-        <Label text="MATCHING POLICY" styleClass="fdc-label" />
-        <GridPane fx:id="policyGrid" styleClass="meta-grid" />
-      </VBox>
-    </HBox>
+      <TilePane hgap="12" vgap="12" prefColumns="3" prefTileWidth="256">
+        <VBox styleClass="reconcile-card" maxWidth="Infinity" spacing="12">
+          <Label text="Company profile" styleClass="rev-section-title" />
+          <GridPane fx:id="coGrid" styleClass="meta-grid" />
+        </VBox>
+        <VBox styleClass="reconcile-card" maxWidth="Infinity" spacing="12">
+          <Label text="Data sources" styleClass="rev-section-title" />
+          <GridPane fx:id="srcGrid" styleClass="meta-grid" />
+        </VBox>
+        <VBox styleClass="reconcile-card" maxWidth="Infinity" spacing="12">
+          <Label text="Matching policy" styleClass="rev-section-title" />
+          <GridPane fx:id="policyGrid" styleClass="meta-grid" />
+        </VBox>
+      </TilePane>
+    </VBox>
 
     <!-- History -->
     <Label text="Reconciliation History" styleClass="section-heading" />

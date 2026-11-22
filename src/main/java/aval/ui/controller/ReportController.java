@@ -510,7 +510,7 @@ public class ReportController {
         String valueColor
     ) {
         VBox card = new VBox(8);
-        card.getStyleClass().add("report-metric");
+        card.getStyleClass().add("summary-metric");
         card.setMaxWidth(Double.MAX_VALUE);
 
         Label lbl = new Label(label);

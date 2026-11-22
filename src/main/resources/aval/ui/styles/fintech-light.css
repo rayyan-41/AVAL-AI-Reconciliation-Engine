@@ -985,15 +985,17 @@
 .entry-close { -fx-background-color: transparent; -fx-text-fill: #614b67; -fx-font-size: 21px; -fx-padding: 7 15; }
 .entry-close:hover { -fx-background-color: #f0e6f1; }
 
-.report-metric {
+.summary-metric {
     -fx-background-color: white; -fx-background-radius: 10;
     -fx-border-color: #e3dce8; -fx-border-radius: 10; -fx-padding: 12 13;
 }
-.report-metric .sc-label { -fx-font-family: "Segoe UI"; -fx-text-fill: #504459; }
-.report-metric .sc-sub { -fx-text-fill: #62576d; }
+.summary-metric .sc-label { -fx-font-family: "Segoe UI"; -fx-text-fill: #504459; }
+.summary-metric .sc-sub { -fx-text-fill: #62576d; }
 
 .evidence-side { -fx-background-color: white; -fx-background-radius: 8; -fx-padding: 10 12; }
 .review-grid .column-header-background, .review-grid .column-header, .review-grid .filler {
     -fx-background-color: #f4f0f6; -fx-border-color: transparent;
 }
 .review-grid .column-header .label { -fx-alignment: CENTER_LEFT; -fx-text-fill: #51445c; }
+
+.overview-content { -fx-padding: 0 0 24; }
