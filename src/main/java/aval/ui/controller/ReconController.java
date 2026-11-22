@@ -28,7 +28,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -43,12 +42,12 @@ import javafx.scene.control.TableView;
 import javafx.scene.input.DragEvent;
 import javafx.scene.input.Dragboard;
 import javafx.scene.input.TransferMode;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
-import javafx.util.Duration;
 
 public class ReconController {
 
@@ -57,13 +56,14 @@ public class ReconController {
     @FXML private Label periodLabel;
     @FXML private Button btnRecon;
     @FXML private Label reconHint;
+    @FXML private Label modelNotice;
     @FXML private Label stepLedger;
     @FXML private Label stepBank;
 
     //-------------- Pipeline & result ----------------------//
     @FXML private HBox pipelineStrip;
-    @FXML private HBox resultStrip;
-    @FXML private HBox resultChips;
+    @FXML private VBox resultStrip;
+    @FXML private FlowPane resultChips;
     @FXML private Button btnReview;
 
     //-------------- Ledger panel ----------------------//
@@ -138,8 +138,7 @@ public class ReconController {
         if (!ctx.isVectorizationAvailable()) {
             ledgerDropPane.setDisable(true);
             bankDropPane.setDisable(true);
-            setBadge(ledgerStatus, "Ollama offline — ingestion disabled", "badge-review");
-            setBadge(bankStatus, "Ollama offline — ingestion disabled", "badge-review");
+            setShown(modelNotice, true);
         }
         updateReconButtonState();
     }
@@ -572,6 +571,7 @@ public class ReconController {
         ledgerPanel.setDisable(true);
         bankPanel.setDisable(true);
         buildPipelineSteps();
+        UIAnimationUtil.reveal(pipelineStrip);
 
         Task<ReconciliationResult> task = new Task<>() {
             @Override
@@ -750,12 +750,9 @@ public class ReconController {
         );
 
         markPipelineStage(MatchingProgressListener.Stage.COMPLETE);
-        PauseTransition settle = new PauseTransition(Duration.millis(500));
-        settle.setOnFinished(ev -> {
-            setShown(pipelineStrip, false);
-            setShown(resultStrip, true);
-        });
-        settle.play();
+        setShown(pipelineStrip, false);
+        setShown(resultStrip, true);
+        UIAnimationUtil.reveal(resultStrip);
 
         ledgerPanel.setDisable(false);
         bankPanel.setDisable(false);
@@ -813,8 +810,8 @@ public class ReconController {
         boolean bankReady = bank != null && !bank.isEmpty();
         btnRecon.setDisable(!(ledgerReady && bankReady));
 
-        applyStepChip(stepLedger, "1 · INTERNAL LEDGER", "✓ INTERNAL LEDGER", ledgerReady);
-        applyStepChip(stepBank, "2 · BANK STATEMENT", "✓ BANK STATEMENT", bankReady);
+        applyStepChip(stepLedger, "Ledger needed", "Ledger ready", ledgerReady);
+        applyStepChip(stepBank, "Statement needed", "Statement ready", bankReady);
 
         if (!ledgerReady && !bankReady) {
             reconHint.setText(

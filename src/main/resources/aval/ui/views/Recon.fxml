@@ -4,69 +4,65 @@
 <?import javafx.scene.control.ProgressBar?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox fx:controller="aval.ui.controller.ReconController" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1">
+<VBox styleClass="reconcile-page" spacing="14" fx:controller="aval.ui.controller.ReconController" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1">
 
-  <!-- Header: title + source step chips + run action -->
-  <VBox fx:id="actionBar" styleClass="rw-bar" spacing="6" style="-fx-padding: 18 24 14 24;">
+  <VBox fx:id="actionBar" styleClass="reconcile-card" spacing="12">
     <HBox alignment="CENTER_LEFT" spacing="16">
-      <VBox spacing="2">
-        <Label text="Reconciliation" styleClass="rw-title" />
-        <Label fx:id="periodLabel" styleClass="rw-period" />
+      <VBox spacing="3" HBox.hgrow="ALWAYS">
+        <Label text="Reconcile transactions" styleClass="rev-page-title" wrapText="true" />
+        <Label fx:id="periodLabel" styleClass="rev-muted" />
       </VBox>
-      <Region HBox.hgrow="ALWAYS" />
-      <HBox spacing="8" alignment="CENTER">
-        <Label fx:id="stepLedger" styleClass="step-chip" text="1 · INTERNAL LEDGER" />
-        <Label fx:id="stepBank"   styleClass="step-chip" text="2 · BANK STATEMENT" />
-      </HBox>
-      <Button fx:id="btnRecon" text="Run Reconciliation"
-              styleClass="btn-recon" disable="true"
+      <Button fx:id="btnRecon" text="Run reconciliation" styleClass="rev-primary" disable="true"
               onAction="#handlePerformRecon" />
     </HBox>
-    <Label fx:id="reconHint" styleClass="rw-hint" text="Load both sources to proceed." />
+    <FlowPane hgap="8" vgap="8">
+      <Label fx:id="stepLedger" styleClass="step-chip" text="Internal ledger" />
+      <Label fx:id="stepBank" styleClass="step-chip" text="Bank statement" />
+    </FlowPane>
+    <Label fx:id="reconHint" styleClass="rev-muted" wrapText="true" />
+    <Label fx:id="modelNotice" styleClass="rev-notice" text="The matching model is offline. File import is paused."
+           wrapText="true" visible="false" managed="false" />
   </VBox>
 
-  <!-- Pipeline tracker (hidden until reconciliation starts; steps built in controller) -->
-  <HBox fx:id="pipelineStrip" styleClass="pipeline-strip"
-        visible="false" managed="false" alignment="CENTER" spacing="0"
-        style="-fx-padding: 18 24 18 24;" />
+  <HBox fx:id="pipelineStrip" styleClass="reconcile-card, pipeline-strip"
+        visible="false" managed="false" alignment="CENTER" />
 
-  <!-- Result summary (hidden until pipeline completes; chips built in controller) -->
-  <HBox fx:id="resultStrip" styleClass="result-strip"
-        visible="false" managed="false" alignment="CENTER_LEFT" spacing="12"
-        style="-fx-padding: 14 24 14 24;">
-    <HBox fx:id="resultChips" spacing="10" alignment="CENTER_LEFT" />
-    <Region HBox.hgrow="ALWAYS" />
-    <Button text="Run Again" styleClass="btn-ghost" onAction="#handleRunAgain" />
-    <Button fx:id="btnReview" text="Review Matches" styleClass="btn-recon"
-            onAction="#handleGoToReview" />
-  </HBox>
+  <VBox fx:id="resultStrip" styleClass="reconcile-card" spacing="12" visible="false" managed="false">
+    <Label text="Reconciliation results" styleClass="rev-section-title" />
+    <FlowPane fx:id="resultChips" hgap="8" vgap="8" />
+    <HBox alignment="CENTER_RIGHT" spacing="8">
+      <Button text="Run again" styleClass="rev-secondary" onAction="#handleRunAgain" />
+      <Button fx:id="btnReview" text="Review matches" styleClass="rev-primary" onAction="#handleGoToReview" />
+    </HBox>
+  </VBox>
 
   <!-- Dual source panels -->
-  <HBox VBox.vgrow="ALWAYS">
+  <HBox VBox.vgrow="ALWAYS" spacing="14">
 
     <!-- LEFT: Internal Ledger (the company's own records) -->
-    <VBox fx:id="ledgerPanel" styleClass="panel" HBox.hgrow="ALWAYS">
-      <HBox styleClass="p-hdr" spacing="10">
+    <VBox fx:id="ledgerPanel" styleClass="source-card" HBox.hgrow="ALWAYS" minWidth="0" prefWidth="500">
+      <HBox styleClass="source-heading" spacing="8" alignment="CENTER_LEFT">
         <VBox spacing="1">
-          <Label text="INTERNAL LEDGER" styleClass="p-title" />
+          <Label text="Internal ledger" styleClass="rev-section-title" />
           <Label text="Company records · Excel (.xlsx)" styleClass="p-src" />
         </VBox>
         <Region HBox.hgrow="ALWAYS" />
         <Label fx:id="ledgerStatus" styleClass="badge, badge-pending" text="Not Loaded" />
         <Button fx:id="btnLedgerReplace" text="Replace" onAction="#handleLedgerReplace"
-                styleClass="btn-ghost" visible="false" managed="false" />
+                styleClass="rev-secondary" visible="false" managed="false" />
       </HBox>
       <StackPane VBox.vgrow="ALWAYS" style="-fx-padding: 16;">
 
-        <VBox fx:id="ledgerDropPane" styleClass="drop-zone" alignment="CENTER" spacing="10">
-          <Label text="Drag &amp; drop the internal ledger here" styleClass="dz-title" />
-          <Label text=".xlsx — exported from your accounting system" styleClass="dz-sub" />
-          <Button text="Browse Files" onAction="#handleLoadLedger" styleClass="btn-ghost" />
+        <VBox fx:id="ledgerDropPane" styleClass="drop-zone, source-drop" alignment="CENTER" spacing="10" maxHeight="180">
+          <Label text="Choose a ledger" styleClass="dz-title" />
+          <Label text="Drop an Excel workbook here" styleClass="dz-sub" />
+          <Button text="Browse files" onAction="#handleLoadLedger" styleClass="rev-secondary" />
         </VBox>
 
         <VBox fx:id="ledgerLoadingPane" alignment="CENTER" spacing="14" visible="false" managed="false">
@@ -91,26 +87,25 @@
       </StackPane>
     </VBox>
 
-    <Region styleClass="panel-divider" />
 
     <!-- RIGHT: Bank Statement (the external source of truth) -->
-    <VBox fx:id="bankPanel" styleClass="panel" HBox.hgrow="ALWAYS">
-      <HBox styleClass="p-hdr" spacing="10">
+    <VBox fx:id="bankPanel" styleClass="source-card" HBox.hgrow="ALWAYS" minWidth="0" prefWidth="500">
+      <HBox styleClass="source-heading" spacing="8" alignment="CENTER_LEFT">
         <VBox spacing="1">
-          <Label text="BANK STATEMENT" styleClass="p-title" />
+          <Label text="Bank statement" styleClass="rev-section-title" />
           <Label text="External records · PDF statement" styleClass="p-src" />
         </VBox>
         <Region HBox.hgrow="ALWAYS" />
         <Label fx:id="bankStatus" styleClass="badge, badge-pending" text="Not Loaded" />
         <Button fx:id="btnBankReplace" text="Replace" onAction="#handleBankReplace"
-                styleClass="btn-ghost" visible="false" managed="false" />
+                styleClass="rev-secondary" visible="false" managed="false" />
       </HBox>
       <StackPane VBox.vgrow="ALWAYS" style="-fx-padding: 16;">
 
-        <VBox fx:id="bankDropPane" styleClass="drop-zone" alignment="CENTER" spacing="10">
-          <Label text="Drag &amp; drop the bank statement here" styleClass="dz-title" />
-          <Label text=".pdf — issued by the bank" styleClass="dz-sub" />
-          <Button text="Browse Files" onAction="#handleBrowse" styleClass="btn-ghost" />
+        <VBox fx:id="bankDropPane" styleClass="drop-zone, source-drop" alignment="CENTER" spacing="10" maxHeight="180">
+          <Label text="Choose a statement" styleClass="dz-title" />
+          <Label text="Drop a bank PDF here" styleClass="dz-sub" />
+          <Button text="Browse files" onAction="#handleBrowse" styleClass="rev-secondary" />
         </VBox>
 
         <VBox fx:id="bankLoadingPane" alignment="CENTER" spacing="14" visible="false" managed="false">
