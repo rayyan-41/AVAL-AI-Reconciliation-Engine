@@ -20,16 +20,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import javafx.animation.Interpolator;
-import javafx.animation.KeyFrame;
-import javafx.animation.KeyValue;
 import javafx.animation.PauseTransition;
-import javafx.animation.Timeline;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.collections.transformation.FilteredList;
+import javafx.collections.transformation.SortedList;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
@@ -41,6 +39,8 @@ import javafx.util.Duration;
 public class ManualCheckController {
 
     @FXML private Label mcTitle;
+    @FXML private TextField matchSearch;
+    @FXML private Label matchDetails;
     @FXML private Label mcSub;
     @FXML private Label mcProgText;
     @FXML private ProgressBar mcProgressBar;
@@ -108,7 +108,20 @@ public class ManualCheckController {
         UIAnimationUtil.applyButtonPressFeedback(btnRejectAllPending);
         setupUnifiedTables();
         hypothesesList = FXCollections.observableArrayList();
-        mcTable.setItems(hypothesesList);
+        FilteredList<MatchHypothesis> filtered = new FilteredList<>(hypothesesList);
+        SortedList<MatchHypothesis> sorted = new SortedList<>(filtered);
+        sorted.comparatorProperty().bind(mcTable.comparatorProperty());
+        mcTable.setItems(sorted);
+        mcTable.setPlaceholder(new Label("No suggestions to show"));
+        matchSearch.textProperty().addListener((observable, previous, text) -> {
+            String query = text.strip().toLowerCase(Locale.ROOT);
+            filtered.setPredicate(match -> query.isEmpty()
+                || describeTransaction(match.getLedgerTransaction()).toLowerCase(Locale.ROOT).contains(query)
+                || describeTransaction(match.getBankTransaction()).toLowerCase(Locale.ROOT).contains(query));
+        });
+        mcTable.getSelectionModel().selectedItemProperty().addListener(
+            (observable, previous, match) -> showMatchDetails(match)
+        );
         mcTable.setColumnResizePolicy(TableView.UNCONSTRAINED_RESIZE_POLICY);
         mcConfCol
             .prefWidthProperty()
@@ -378,7 +391,7 @@ public class ManualCheckController {
     }
 
     private void updateProgress() {
-        int total = mcTable.getItems().size();
+        int total = hypothesesList.size();
         if (total == 0) {
             mcProgressBar.setProgress(0);
             mcProgText.setText("0 of 0 resolved");
@@ -392,7 +405,7 @@ public class ManualCheckController {
     }
 
     private void checkIfComplete() {
-        int total = mcTable.getItems().size();
+        int total = hypothesesList.size();
         boolean hypothesesDone = resolved >= total;
         boolean unmatchedDone  = pendedForLater || (unmatchedLedgerTable.getItems().isEmpty()
                               && unmatchedBankTable.getItems().isEmpty());
@@ -444,7 +457,6 @@ public class ManualCheckController {
         button.setMinHeight(30);
         button.setPrefHeight(30);
         button.setStyle(
-            "-fx-background-color: transparent;" +
             "-fx-border-color: " + borderColor + ";" +
             "-fx-border-radius: 999;" +
             "-fx-background-radius: 999;" +
@@ -454,54 +466,32 @@ public class ManualCheckController {
             "-fx-text-fill: " + textColor + ";"
         );
 
-        button.setOnMouseEntered(e -> {
-            animateActionButtonWidth(button, 120);
-            button.setText(revealText);
-            button.setStyle(
-                "-fx-background-color: " + hoverBackground + ";" +
-                "-fx-border-color: " + borderColor + ";" +
-                "-fx-border-radius: 999;" +
-                "-fx-background-radius: 999;" +
-                "-fx-padding: 0 10 0 10;" +
-                "-fx-font-size: 11px;" +
-                "-fx-font-weight: bold;" +
-                "-fx-text-fill: " + textColor + ";"
-            );
-        });
-        button.setOnMouseExited(e -> {
-            animateActionButtonWidth(button, 34);
-            button.setText("");
-            button.setStyle(
-                "-fx-background-color: transparent;" +
-                "-fx-border-color: " + borderColor + ";" +
-                "-fx-border-radius: 999;" +
-                "-fx-background-radius: 999;" +
-                "-fx-padding: 0 10 0 10;" +
-                "-fx-font-size: 11px;" +
-                "-fx-font-weight: bold;" +
-                "-fx-text-fill: " + textColor + ";"
-            );
-        });
+        button.setAccessibleText(revealText);
+        button.setTooltip(new Tooltip(revealText));
+        button.getStyleClass().add("review-icon-button");
+        button.setStyle(button.getStyle() + "-review-hover: " + hoverBackground + ";");
+        UIAnimationUtil.applyButtonPressFeedback(button);
         return button;
     }
 
-    private void animateActionButtonWidth(Button button, double targetWidth) {
-        Timeline widthAnim = new Timeline(
-            new KeyFrame(
-                Duration.millis(180),
-                new KeyValue(
-                    button.prefWidthProperty(),
-                    targetWidth,
-                    Interpolator.EASE_BOTH
-                ),
-                new KeyValue(
-                    button.maxWidthProperty(),
-                    targetWidth,
-                    Interpolator.EASE_BOTH
-                )
-            )
-        );
-        widthAnim.play();
+    private void showMatchDetails(MatchHypothesis match) {
+        matchDetails.setText(match == null
+            ? "Select a row to compare its source transactions."
+            : "Ledger  " + describeTransaction(match.getLedgerTransaction())
+                + "\nBank     " + describeTransaction(match.getBankTransaction())
+                + "\n" + (match.getJustification() == null ? "" : match.getJustification()));
+        if (match != null) {
+            UIAnimationUtil.reveal(matchDetails);
+        }
+    }
+
+    private String describeTransaction(StandardizedTransaction transaction) {
+        if (transaction == null) {
+            return "Unavailable";
+        }
+        return transaction.getValueDate() + "  ·  " + transaction.getType()
+            + "  " + transaction.getAmount().toPlainString() + "  ·  "
+            + transaction.getNarrative() + "  ·  " + transaction.getTransactionId();
     }
 
     private void flashResolvedRow(
@@ -509,7 +499,7 @@ public class ManualCheckController {
         String decision,
         Runnable onFinished
     ) {
-        if (row == null) {
+        if (row == null || UIAnimationUtil.isReducedMotion()) {
             onFinished.run();
             return;
         }

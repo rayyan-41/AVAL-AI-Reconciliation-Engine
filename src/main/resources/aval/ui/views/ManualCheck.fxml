@@ -8,26 +8,25 @@
 >
 
   <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS" styleClass="scroll-pane">
-    <VBox style="-fx-padding: 28 32 28 32;" spacing="20">
+    <VBox styleClass="review-page" spacing="14">
 
       <!-- Page Header -->
       <VBox spacing="4">
-        <Label fx:id="mcTitle" text="Manual Check" styleClass="mc-title" />
-        <Label text="Complete the following sections to unlock the final reconciliation report." styleClass="mc-sub" wrapText="true" />
+        <Label fx:id="mcTitle" text="Review reconciliation" styleClass="rev-page-title" />
+        <Label text="Resolve suggested matches and review flagged or unmatched transactions." styleClass="mc-sub" wrapText="true" />
       </VBox>
 
-      <!-- SECTION 1: AI Suggested Matches -->
-      <VBox styleClass="fd-card" spacing="12">
-        <HBox alignment="CENTER_LEFT" spacing="12">
-          <VBox spacing="4" HBox.hgrow="ALWAYS">
-            <Label text="1. AI Suggested Matches" styleClass="section-heading" />
-            <Label fx:id="mcSub" styleClass="mc-sub" wrapText="true" />
-          </VBox>
-          <HBox alignment="CENTER_RIGHT" spacing="10">
-            <Button fx:id="btnApproveAllPending" text="Approve All Pending" styleClass="btn-approve" onAction="#handleApproveAllPending" />
-            <Button fx:id="btnRejectAllPending" text="Reject All Pending" styleClass="btn-reject" onAction="#handleRejectAllPending" />
-          </HBox>
-        </HBox>
+      <VBox styleClass="reconcile-card" spacing="12">
+        <Label text="Suggested matches" styleClass="rev-section-title" />
+        <Label fx:id="mcSub" styleClass="rev-muted" wrapText="true" />
+        <FlowPane hgap="8" vgap="8">
+          <TextField fx:id="matchSearch" promptText="Search transactions or references" prefColumnCount="24"
+                     accessibleText="Search suggested matches" />
+          <Button fx:id="btnApproveAllPending" text="Approve all pending" minWidth="-Infinity"
+                  styleClass="rev-secondary" onAction="#handleApproveAllPending" />
+          <Button fx:id="btnRejectAllPending" text="Reject all pending" minWidth="-Infinity"
+                  styleClass="btn-reject" onAction="#handleRejectAllPending" />
+        </FlowPane>
 
         <VBox spacing="6">
           <HBox>
@@ -38,21 +37,27 @@
           <ProgressBar fx:id="mcProgressBar" maxWidth="Infinity" progress="0" styleClass="mc-progress" />
         </VBox>
 
-        <TableView fx:id="mcTable" styleClass="mc-table data-table" prefHeight="220">
+        <TableView fx:id="mcTable" styleClass="mc-table data-table" prefHeight="265">
           <columns>
             <TableColumn text="Confidence" fx:id="mcConfCol" prefWidth="90" />
-            <TableColumn text="Ledger Tx" fx:id="mcLedgerCol" prefWidth="200" />
-            <TableColumn text="Bank Tx" fx:id="mcBankCol" prefWidth="200" />
-            <TableColumn text="AI Justification" fx:id="mcJustCol" />
+            <TableColumn text="Ledger transaction" fx:id="mcLedgerCol" prefWidth="200" />
+            <TableColumn text="Bank transaction" fx:id="mcBankCol" prefWidth="200" />
+            <TableColumn text="Match evidence" fx:id="mcJustCol" />
             <TableColumn text="Action" fx:id="mcActionCol" prefWidth="160" />
           </columns>
         </TableView>
+
+        <VBox fx:id="matchInspector" styleClass="review-inspector" spacing="6">
+          <Label text="Selected match" styleClass="rev-section-title" />
+          <Label fx:id="matchDetails" wrapText="true" styleClass="rev-muted"
+                 text="Select a row to compare its source transactions." />
+        </VBox>
       </VBox>
 
       <!-- SECTION 2: Anomaly Review Panel -->
-      <VBox fx:id="anomalyPane" spacing="12" styleClass="fd-card"
+      <VBox fx:id="anomalyPane" spacing="12" styleClass="reconcile-card"
             visible="false" managed="false">
-        <Label text="2. Detected Anomalies" styleClass="section-heading" />
+        <Label text="Flagged transactions" styleClass="section-heading" />
         <Label text="Review and dismiss each flagged anomaly item to enable report generation."
                styleClass="mc-sub" wrapText="true" />
         <ListView fx:id="anomalyList" prefHeight="150" styleClass="data-table" />
@@ -60,18 +65,18 @@
       </VBox>
 
       <!-- SECTION 3: Unified Manual Disposition Panel -->
-      <VBox fx:id="manualActionPane" spacing="12" styleClass="fd-card"
+      <VBox fx:id="manualActionPane" spacing="12" styleClass="reconcile-card"
             visible="false" managed="false">
 
-        <Label text="3. Forced Reconciliation" styleClass="section-heading" />
+        <Label text="Unmatched transactions" styleClass="section-heading" />
         <Label text="Select unmatched entries to force link, consolidate, or mark as unresolvable."
                styleClass="mc-sub" wrapText="true" />
 
         <HBox spacing="16" alignment="TOP_LEFT" maxWidth="Infinity">
 
           <!-- Unmatched Ledger -->
-          <VBox spacing="6" HBox.hgrow="ALWAYS" prefWidth="5000" maxWidth="Infinity">
-            <Label text="Unmatched Ledger (Multi-select)" styleClass="mc-prog-label" />
+          <VBox spacing="6" HBox.hgrow="ALWAYS" prefWidth="400" minWidth="0" maxWidth="Infinity">
+            <Label text="Ledger · select one or more" styleClass="mc-prog-label" />
             <TableView fx:id="unmatchedLedgerTable" styleClass="data-table" prefHeight="180" style="-fx-selection-bar-non-focused: -fx-selection-bar;">
               <columns>
                 <TableColumn text="Date"      fx:id="ulDateCol"  prefWidth="90" />
@@ -82,8 +87,8 @@
           </VBox>
 
           <!-- Unmatched Bank -->
-          <VBox spacing="6" HBox.hgrow="ALWAYS" prefWidth="5000" maxWidth="Infinity">
-            <Label text="Unmatched Bank (Multi-select)" styleClass="mc-prog-label" />
+          <VBox spacing="6" HBox.hgrow="ALWAYS" prefWidth="400" minWidth="0" maxWidth="Infinity">
+            <Label text="Bank · select one or more" styleClass="mc-prog-label" />
             <TableView fx:id="unmatchedBankTable" styleClass="data-table" prefHeight="180" style="-fx-selection-bar-non-focused: -fx-selection-bar;">
               <columns>
                 <TableColumn text="Date"      fx:id="ubDateCol"  prefWidth="90" />
@@ -97,21 +102,20 @@
 
         <!-- Action Bar -->
         <VBox spacing="10">
-          <HBox spacing="12" alignment="CENTER_LEFT">
+          <FlowPane hgap="10" vgap="8" alignment="CENTER_LEFT">
             <ComboBox fx:id="unresolvableReasonCombo" promptText="Select Reason Code..." prefWidth="220" />
-            <TextField fx:id="actionNoteField" promptText="Enter mandatory justification/audit note..." HBox.hgrow="ALWAYS" />
+            <TextField fx:id="actionNoteField" promptText="Enter mandatory justification/audit note..." prefColumnCount="24" />
             <Button fx:id="btnPendLater" text="Pend all for later" styleClass="btn-ghost" onAction="#handlePendLater" />
-          </HBox>
+          </FlowPane>
 
-          <HBox spacing="12" alignment="CENTER_LEFT">
+          <FlowPane hgap="10" vgap="8" alignment="CENTER_LEFT">
             <Label text="Tolerance (%):" fx:id="toleranceLabel" styleClass="mc-prog-label" />
             <TextField fx:id="toleranceField" text="2.0" prefWidth="60" />
             <Label fx:id="selectionSumLabel" styleClass="mc-sub" />
-            <Region HBox.hgrow="ALWAYS" />
             <Button fx:id="btnForceLink" text="Force Link" styleClass="btn-approve" onAction="#handleForceLink" disable="true" managed="false" visible="false" />
             <Button fx:id="btnConsolidate" text="Consolidate" styleClass="btn-approve" onAction="#handleConsolidate" disable="true" managed="false" visible="false" />
             <Button fx:id="btnUnresolvable" text="Mark as Unresolvable" styleClass="btn-reject" onAction="#handleUnresolvable" disable="true" managed="false" visible="false" />
-          </HBox>
+          </FlowPane>
         </VBox>
 
         <Label fx:id="actionFeedback" styleClass="mc-sub" visible="false" managed="false"
@@ -131,13 +135,13 @@
         alignment="CENTER_LEFT"
     >
     <Label
-            text="All items reviewed. Proceed to generate the reconciliation report."
+            text="Review is ready for reporting."
             styleClass="mc-complete-text"
             HBox.hgrow="ALWAYS"
         />
     <Button
-            text="Proceed to Report"
-            styleClass="btn-proceed"
+            text="Open report"
+            styleClass="rev-primary"
             onAction="#handleProceedToReport"
         />
   </HBox>
