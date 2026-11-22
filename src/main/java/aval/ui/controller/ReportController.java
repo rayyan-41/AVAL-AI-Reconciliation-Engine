@@ -165,9 +165,9 @@ public class ReportController {
             .getChildren()
             .setAll(
                 makeStatCard(
-                    "Total Candidates",
+                    "Candidates",
                     String.valueOf(total),
-                    "All match hypotheses",
+                    "Proposed matches",
                     "0d0d0d"
                 ),
                 makeStatCard(
@@ -177,21 +177,21 @@ public class ReportController {
                     "1a5c2a"
                 ),
                 makeStatCard(
-                    "Approved in Review",
+                    "Manual approvals",
                     String.valueOf(approved),
-                    "Confirmed by reviewer",
+                    "Reviewer confirmed",
                     "0d0d0d"
                 ),
                 makeStatCard(
                     "Rejected",
                     String.valueOf(rejected),
-                    "Dismissed candidates",
+                    "Suggestions rejected",
                     "800020"
                 ),
                 makeStatCard(
-                    "Ledger Match Rate",
+                    "Ledger match rate",
                     String.format(java.util.Locale.ENGLISH, "%.1f%%", rate),
-                    "Reconciled ledger records",
+                    "Of ledger records",
                     "1a5c2a"
                 )
             );
@@ -448,7 +448,11 @@ public class ReportController {
             )
         );
         rTypeCol.setCellValueFactory(data ->
-            new SimpleStringProperty(data.getValue().getMatchType().name())
+            new SimpleStringProperty(switch (data.getValue().getMatchType()) {
+                case EXACT_RULE -> "Rule";
+                case AI_PROBABILISTIC -> "Semantic";
+                case FORCE_OVERRIDE -> "Manual";
+            })
         );
         rConfCol.setCellValueFactory(data ->
             new SimpleStringProperty(
@@ -471,7 +475,13 @@ public class ReportController {
                         setText(null);
                         return;
                     }
-                    Label badge = new Label(status);
+                    Label badge = new Label(switch (status) {
+                        case "APPROVED" -> "Approved";
+                        case "AUTO_RECONCILED" -> "Auto";
+                        case "PENDING_REVIEW" -> "Pending";
+                        case "REJECTED" -> "Rejected";
+                        default -> status;
+                    });
                     badge.getStyleClass().add("badge");
                     switch (status) {
                         case "APPROVED":
@@ -500,12 +510,13 @@ public class ReportController {
         String valueColor
     ) {
         VBox card = new VBox(8);
-        card.getStyleClass().add("stat-card");
+        card.getStyleClass().add("report-metric");
         card.setMaxWidth(Double.MAX_VALUE);
 
         Label lbl = new Label(label);
         lbl.getStyleClass().add("sc-label");
         lbl.setWrapText(true);
+        lbl.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
 
         Label val = new Label(value);
         val.getStyleClass().add("sc-value");
@@ -514,6 +525,7 @@ public class ReportController {
         Label s = new Label(sub);
         s.getStyleClass().add("sc-sub");
         s.setWrapText(true);
+        s.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
 
         card.getChildren().addAll(lbl, val, s);
         return card;

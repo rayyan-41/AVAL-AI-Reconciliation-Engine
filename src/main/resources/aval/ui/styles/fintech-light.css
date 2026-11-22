@@ -984,3 +984,10 @@
 .entry-feedback { -fx-text-fill: #9a2148; }
 .entry-close { -fx-background-color: transparent; -fx-text-fill: #614b67; -fx-font-size: 21px; -fx-padding: 7 15; }
 .entry-close:hover { -fx-background-color: #f0e6f1; }
+
+.report-metric {
+    -fx-background-color: white; -fx-background-radius: 10;
+    -fx-border-color: #e3dce8; -fx-border-radius: 10; -fx-padding: 12 13;
+}
+.report-metric .sc-label { -fx-font-family: "Segoe UI"; -fx-text-fill: #504459; }
+.report-metric .sc-sub { -fx-text-fill: #62576d; }
