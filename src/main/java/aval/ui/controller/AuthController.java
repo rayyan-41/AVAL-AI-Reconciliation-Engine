@@ -3,11 +3,14 @@ package aval.ui.controller;
 import aval.domain.SystemUser;
 import aval.persistence.DataStore;
 import aval.ui.MainUIContext;
+import aval.ui.util.UIAnimationUtil;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.scene.input.MouseEvent;
@@ -44,7 +47,14 @@ public class AuthController {
     private VBox createUserForm;
 
     @FXML
+    private Button signInButton;
+
+    @FXML
+    private Label authFeedback;
+
+    @FXML
     public void initialize() {
+        UIAnimationUtil.applyButtonPressFeedback(signInButton);
         if (rootNode != null) {
             rootNode.setOnMousePressed(e -> {
                 xOffset = e.getSceneX();
@@ -76,34 +86,27 @@ public class AuthController {
 
     @FXML
     private void handleAuthenticate() {
+        if (signInButton.isDisabled()) {
+            return;
+        }
         String username = workspaceIdField.getText().trim();
         String passkey = passkeyField.getText();
 
-        if (username.isBlank()) {
-            workspaceIdField.setStyle(
-                "-fx-border-color: transparent transparent #991b1b transparent;"
-            );
+        if (username.isBlank() || passkey.isBlank()) {
+            showFeedback("Enter your username and password.");
+            (username.isBlank() ? workspaceIdField : passkeyField).requestFocus();
             return;
         }
-        workspaceIdField.setStyle("");
-        if (passkey.isBlank()) {
-            passkeyField.setStyle(
-                "-fx-border-color: transparent transparent #991b1b transparent;"
-            );
-            return;
-        }
-        passkeyField.setStyle("");
         DataStore ds = MainUIContext.getInstance().getDataStore();
         if (ds == null) {
-            workspaceIdField.setStyle(
-                "-fx-border-color: transparent transparent #991b1b transparent;"
-            );
-            passkeyField.setStyle(
-                "-fx-border-color: transparent transparent #991b1b transparent;"
-            );
+            showFeedback("Sign-in is unavailable. Check the database connection.");
             return;
         }
 
+        signInButton.setDisable(true);
+        signInButton.setText("Signing in…");
+        authFeedback.setVisible(false);
+        authFeedback.setManaged(false);
         Task<SystemUser> authTask = new Task<>() {
             @Override
             protected SystemUser call() {
@@ -112,36 +115,38 @@ public class AuthController {
         };
 
         authTask.setOnSucceeded(e -> {
+            resetSignInButton();
             SystemUser user = authTask.getValue();
             if (user != null) {
                 MainUIContext.getInstance().setCurrentUser(user);
                 navigateTo("Registry.fxml");
             } else {
-                workspaceIdField.setStyle(
-                    "-fx-border-color: transparent transparent #991b1b transparent;"
-                );
-                passkeyField.setStyle(
-                    "-fx-border-color: transparent transparent #991b1b transparent;"
-                );
+                showFeedback("Sign-in failed. Check your username and password.");
+                passkeyField.requestFocus();
             }
         });
 
         authTask.setOnFailed(e -> {
-            workspaceIdField.setStyle(
-                "-fx-border-color: transparent transparent #991b1b transparent;"
-            );
-            passkeyField.setStyle(
-                "-fx-border-color: transparent transparent #991b1b transparent;"
-            );
-            Throwable failure = authTask.getException();
-            System.err.println(
-                "Authentication failed: " + failure.getMessage()
-            );
+            resetSignInButton();
+            showFeedback("Could not sign in. Try again.");
+            System.err.println("Authentication failed: " + authTask.getException().getMessage());
         });
 
         Thread authThread = new Thread(authTask);
         authThread.setDaemon(true);
         authThread.start();
+    }
+
+    private void resetSignInButton() {
+        signInButton.setDisable(false);
+        signInButton.setText("Sign in");
+    }
+
+    private void showFeedback(String message) {
+        authFeedback.setText(message);
+        authFeedback.setVisible(true);
+        authFeedback.setManaged(true);
+        UIAnimationUtil.reveal(authFeedback);
     }
 
     private void navigateTo(String fxml) {

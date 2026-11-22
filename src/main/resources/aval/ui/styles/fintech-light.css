@@ -969,3 +969,18 @@
 .review-page .text-field:focused { -fx-border-color: #a42c5c; }
 .review-page .mc-table .table-row-cell:filled:selected { -fx-background-color: #f2e4ef; }
 .review-page .mc-table .table-row-cell:filled:selected .text { -fx-fill: #291f30; }
+
+/* Sign-in and account forms */
+.entry-screen { -fx-background-color: #f8f5f9; }
+.entry-brand { -fx-background-color: linear-gradient(to bottom right, #211a2b, #59304e); -fx-padding: 30 36; }
+.entry-mark { -fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: #f4a9c4; }
+.entry-headline { -fx-font-size: 34px; -fx-font-weight: bold; -fx-text-fill: white; }
+.entry-form-area { -fx-padding: 26 32; }
+.entry-form-area .text-field, .entry-form-area .combo-box {
+    -fx-background-color: white; -fx-background-radius: 8; -fx-border-color: #d8cddf;
+    -fx-border-radius: 8; -fx-padding: 8 10;
+}
+.entry-form-area .text-field:focused, .entry-form-area .combo-box:focused { -fx-border-color: #a42c5c; }
+.entry-feedback { -fx-text-fill: #9a2148; }
+.entry-close { -fx-background-color: transparent; -fx-text-fill: #614b67; -fx-font-size: 21px; -fx-padding: 7 15; }
+.entry-close:hover { -fx-background-color: #f0e6f1; }

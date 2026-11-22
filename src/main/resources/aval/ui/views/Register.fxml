@@ -9,52 +9,48 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.layout.Region?>
-<StackPane xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="aval.ui.controller.RegisterController">
-<HBox prefWidth="1200" prefHeight="800" fx:id="rootNode">
-  <VBox styleClass="auth-left" HBox.hgrow="ALWAYS" spacing="0">
-    <HBox styleClass="auth-wordmark" alignment="BOTTOM_LEFT">
-      <Label text="AIRE" styleClass="auth-wm-aval" />
-      <Label text="V1.0.0" styleClass="auth-wm-aire" />
-    </HBox>
-    <Label text="Create a new account&#10;to access the system." styleClass="auth-heading" wrapText="true" />
-    <Region styleClass="auth-rule" />
-    <Label text="Access is restricted to certified system officers and financial officers authorized to use this reconciliation platform." styleClass="auth-body" wrapText="true" />
+<StackPane styleClass="entry-screen" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="aval.ui.controller.RegisterController">
+<HBox prefWidth="1000" prefHeight="650" fx:id="rootNode">
+  <VBox styleClass="entry-brand" prefWidth="390" minWidth="220" HBox.hgrow="ALWAYS" alignment="CENTER_LEFT" spacing="12">
+    <Label text="AIRE" styleClass="entry-mark" />
+    <Label text="Financial reconciliation" styleClass="entry-headline" wrapText="true" />
   </VBox>
-  <VBox styleClass="auth-right" HBox.hgrow="ALWAYS" alignment="CENTER" spacing="0">
-    <VBox maxWidth="360" spacing="15">
-      <Label text="Register User" styleClass="lf-title" />
+  <VBox styleClass="entry-form-area" prefWidth="510" HBox.hgrow="ALWAYS" alignment="CENTER" spacing="0">
+    <VBox maxWidth="360" spacing="10">
+      <Label text="Create an account" styleClass="rev-page-title" />
 
       <VBox spacing="5">
         <Label text="NAME" styleClass="field-label" />
-        <TextField fx:id="nameField" promptText="••••••••" styleClass="underlined-field" />
+        <TextField fx:id="nameField"  />
       </VBox>
       <VBox spacing="5">
         <Label text="CNIC" styleClass="field-label" />
-        <TextField fx:id="cnicField" promptText="••••••••" styleClass="underlined-field" />
+        <TextField fx:id="cnicField"  />
       </VBox>
       <VBox spacing="5">
         <Label text="USERNAME" styleClass="field-label" />
-        <TextField fx:id="usernameField" promptText="••••••••" styleClass="underlined-field" />
+        <TextField fx:id="usernameField"  />
       </VBox>
       <VBox spacing="5">
         <Label text="PASSWORD" styleClass="field-label" />
-        <PasswordField fx:id="passwordField" promptText="••••••••" styleClass="underlined-field" />
+        <PasswordField fx:id="passwordField"  />
       </VBox>
       <VBox spacing="5">
         <Label text="ROLE" styleClass="field-label" />
-        <ComboBox fx:id="roleComboBox" promptText="••••••••" maxWidth="Infinity" />
+        <ComboBox fx:id="roleComboBox" maxWidth="Infinity" />
       </VBox>
       <VBox spacing="5">
         <Label text="LOCATION" styleClass="field-label" />
-        <ComboBox fx:id="locationComboBox" promptText="••••••••" maxWidth="Infinity" />
+        <ComboBox fx:id="locationComboBox" maxWidth="Infinity" />
       </VBox>
 
       <VBox spacing="10">
-        <Button text="Create User" maxWidth="Infinity" onAction="#handleCreateUser" styleClass="btn-primary" />
-        <Button text="Back to Login" maxWidth="Infinity" onAction="#handleBack" styleClass="btn-secondary" />
+        <Button text="Create User" maxWidth="Infinity" onAction="#handleCreateUser" styleClass="rev-primary" />
+        <Button text="Back to Login" maxWidth="Infinity" onAction="#handleBack" styleClass="rev-secondary" />
       </VBox>
     </VBox>
   </VBox>
 </HBox>
-<Button text="✕" onAction="#handleClose" StackPane.alignment="TOP_RIGHT" style="-fx-background-color: transparent; -fx-font-size: 20px; -fx-text-fill: #666666; -fx-cursor: hand; -fx-padding: 10 20;" />
+<Button text="×" accessibleText="Close application" onAction="#handleClose"
+        StackPane.alignment="TOP_RIGHT" styleClass="entry-close" />
 </StackPane>
