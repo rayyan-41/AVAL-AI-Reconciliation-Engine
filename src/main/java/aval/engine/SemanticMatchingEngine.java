@@ -8,6 +8,7 @@ import aval.domain.ai.SemanticEmbedding;
 import aval.domain.ai.StandardizedTransaction;
 import aval.domain.core.MatchingConfig;
 import aval.persistence.DataStore;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -92,14 +93,8 @@ public class SemanticMatchingEngine implements MatchingEngine {
 
                     hypotheses.add(hypothesis);
                 }
-            } catch (Exception e) {
-                // In production, we would log this properly and potentially proceed with the next transaction
-                System.err.println(
-                    "Failed to perform semantic match for transaction " +
-                        ledgerTx.getTransactionId() +
-                        ": " +
-                        e.getMessage()
-                );
+            } catch (SQLException failure) {
+                throw new IllegalStateException("Semantic matching could not read the bank index. Check the database and retry.", failure);
             }
         }
 

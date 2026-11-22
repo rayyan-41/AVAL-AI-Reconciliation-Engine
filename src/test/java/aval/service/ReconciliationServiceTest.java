@@ -300,6 +300,20 @@ public class ReconciliationServiceTest {
     }
 
     @Test
+    void confirmHypothesis_restoresPendingDecisionWhenPersistenceFails() {
+        LocalDate date = LocalDate.of(2025, 1, 1);
+        var match = new MatchHypothesis(ledgerTx(BigDecimal.TEN, date),
+            bankTx(BigDecimal.TEN, date), 0.9, MatchType.EXACT_RULE);
+        match.setJustification("Matching amount");
+        doThrow(new IllegalStateException("Existing saved match"))
+            .when(mockDataStore).saveReviewApproval(eq(match), any());
+
+        assertThrows(IllegalStateException.class, () -> service.confirmHypothesis(match, user));
+        assertEquals(HypothesisStatus.PENDING_REVIEW, match.getStatus());
+        assertEquals("Matching amount", match.getJustification());
+    }
+
+    @Test
     void confirmHypothesis_persistsRecord() {
         MatchHypothesis hyp = new MatchHypothesis(
             ledgerTx(new BigDecimal("100.00"), LocalDate.now()),
