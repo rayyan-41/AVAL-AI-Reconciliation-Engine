@@ -8,16 +8,17 @@
   <top>
     <VBox>
       <HBox styleClass="work-masthead" alignment="CENTER_LEFT" spacing="16">
-        <Label text="AIRE" styleClass="work-brand" />
+        <Label text="AVAL" styleClass="work-brand" />
         <Region styleClass="work-separator" />
         <VBox HBox.hgrow="ALWAYS" minWidth="0" spacing="3">
-          <Label fx:id="wsCompanyName" styleClass="work-client" />
-          <Label fx:id="wsCompanyId" styleClass="work-detail" />
+          <Label fx:id="wsCompanyName" styleClass="work-client" wrapText="true" />
+          <Label fx:id="wsCompanyId" styleClass="work-detail" wrapText="true" />
         </VBox>
         <CheckBox fx:id="reduceMotion" text="Reduce motion" styleClass="work-motion" />
         <Button text="Back to clients" styleClass="work-back" onAction="#handleExit" />
       </HBox>
-      <HBox styleClass="work-nav" alignment="CENTER_LEFT" spacing="6">
+      <StackPane styleClass="work-nav">
+      <HBox fx:id="workspaceTabs" alignment="CENTER_LEFT" spacing="6">
         <ToggleButton fx:id="tabFinance" text="Overview" styleClass="work-tab" onAction="#showFinance" />
         <ToggleButton fx:id="tabRecon" text="Reconcile" styleClass="work-tab" onAction="#showRecon" />
         <ToggleButton fx:id="tabManual" text="Review" styleClass="work-tab" onAction="#showManual" disable="true">
@@ -27,6 +28,10 @@
           <tooltip><Tooltip text="Complete review to open the report." /></tooltip>
         </ToggleButton>
       </HBox>
+      <Region fx:id="tabIndicator" styleClass="work-indicator" StackPane.alignment="BOTTOM_LEFT"
+              minWidth="24" prefWidth="24" maxWidth="24" minHeight="3" prefHeight="3" maxHeight="3"
+              mouseTransparent="true" />
+      </StackPane>
     </VBox>
   </top>
   <center><StackPane fx:id="contentPane" /></center>

@@ -12,7 +12,7 @@
 <StackPane styleClass="entry-screen" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="aval.ui.controller.RegisterController">
 <HBox prefWidth="1000" prefHeight="650" fx:id="rootNode">
   <VBox styleClass="entry-brand" prefWidth="390" minWidth="220" HBox.hgrow="ALWAYS" alignment="CENTER_LEFT" spacing="12">
-    <Label text="AIRE" styleClass="entry-mark" />
+    <Label text="AVAL" styleClass="entry-mark" />
     <Label text="Financial reconciliation" styleClass="entry-headline" wrapText="true" />
   </VBox>
   <VBox styleClass="entry-form-area" prefWidth="510" HBox.hgrow="ALWAYS" alignment="CENTER" spacing="0">

@@ -14,7 +14,7 @@
 
   <!-- Topbar -->
   <HBox styleClass="work-masthead" spacing="14" alignment="CENTER_LEFT">
-    <Label text="AIRE" styleClass="work-brand" />
+    <Label text="AVAL" styleClass="work-brand" />
     <Region HBox.hgrow="ALWAYS" />
     <Label fx:id="userLabel" styleClass="work-detail" />
     <Button text="Sign out" onAction="#handleSignOut" styleClass="work-back" />

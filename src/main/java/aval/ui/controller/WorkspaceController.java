@@ -10,6 +10,8 @@ import aval.ui.util.UIAnimationUtil;
 import java.util.ArrayList;
 import java.util.List;
 import javafx.animation.Animation;
+import javafx.animation.Interpolator;
+import javafx.animation.TranslateTransition;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -20,8 +22,11 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
+import javafx.util.Duration;
 
 public class WorkspaceController implements IWorkspaceController {
 
@@ -59,12 +64,18 @@ public class WorkspaceController implements IWorkspaceController {
 
     private Node activeView;
     private Animation pageEntrance;
+    @FXML private HBox workspaceTabs;
+    @FXML private Region tabIndicator;
+    private TranslateTransition indicatorMotion;
 
     public void initialize() {
         MainUIContext.getInstance().setWorkspaceController(this);
         reduceMotion.setSelected(UIAnimationUtil.isReducedMotion());
         reduceMotion.setOnAction(event -> {
             UIAnimationUtil.setReducedMotion(reduceMotion.isSelected());
+            if (reduceMotion.isSelected()) {
+                positionIndicator(selectedWorkspaceTab(), false);
+            }
             if (reduceMotion.isSelected() && pageEntrance != null) {
                 pageEntrance.stop();
                 activeView.setOpacity(1);
@@ -114,8 +125,38 @@ public class WorkspaceController implements IWorkspaceController {
         tabRecon.setToggleGroup(tg);
         tabManual.setToggleGroup(tg);
         tabReport.setToggleGroup(tg);
+        tg.selectedToggleProperty().addListener((observable, previous, selected) -> {
+            if (selected instanceof ToggleButton tab) {
+                positionIndicator(tab, previous != null);
+            }
+        });
+        workspaceTabs.layoutBoundsProperty().addListener(
+            (observable, previous, bounds) -> positionIndicator(selectedWorkspaceTab(), false)
+        );
         tabFinance.setSelected(true);
         showFinance();
+    }
+
+    private ToggleButton selectedWorkspaceTab() {
+        return (ToggleButton) tabFinance.getToggleGroup().getSelectedToggle();
+    }
+
+    private void positionIndicator(ToggleButton tab, boolean animate) {
+        if (tab == null) {
+            return;
+        }
+        if (indicatorMotion != null) {
+            indicatorMotion.stop();
+        }
+        double target = tab.getLayoutX() + (tab.getWidth() - tabIndicator.getWidth()) / 2;
+        if (!animate || UIAnimationUtil.isReducedMotion()) {
+            tabIndicator.setTranslateX(target);
+            return;
+        }
+        indicatorMotion = new TranslateTransition(Duration.millis(200), tabIndicator);
+        indicatorMotion.setToX(target);
+        indicatorMotion.setInterpolator(Interpolator.SPLINE(0.23, 1, 0.32, 1));
+        indicatorMotion.play();
     }
 
     private Node loadFxml(String fxml) {
