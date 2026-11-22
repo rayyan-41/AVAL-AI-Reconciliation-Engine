@@ -22,8 +22,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
+import javafx.scene.layout.TilePane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import javafx.scene.control.ToggleButton;
@@ -39,7 +38,7 @@ public class ReportController {
     private Label rptSub;
 
     @FXML
-    private HBox rptStatRow;
+    private TilePane rptStatRow;
 
     @FXML
     private Button btnGenerate;
@@ -502,11 +501,11 @@ public class ReportController {
     ) {
         VBox card = new VBox(8);
         card.getStyleClass().add("stat-card");
-        UIAnimationUtil.applyHoverLift(card);
-        HBox.setHgrow(card, Priority.ALWAYS);
+        card.setMaxWidth(Double.MAX_VALUE);
 
         Label lbl = new Label(label);
         lbl.getStyleClass().add("sc-label");
+        lbl.setWrapText(true);
 
         Label val = new Label(value);
         val.getStyleClass().add("sc-value");
@@ -514,6 +513,7 @@ public class ReportController {
 
         Label s = new Label(sub);
         s.getStyleClass().add("sc-sub");
+        s.setWrapText(true);
 
         card.getChildren().addAll(lbl, val, s);
         return card;
@@ -523,8 +523,8 @@ public class ReportController {
         List<Node> cards = new ArrayList<>(rptStatRow.getChildren());
         UIAnimationUtil.playStaggeredEntrance(
             cards,
-            Duration.millis(400),
-            Duration.millis(150)
+            Duration.millis(175),
+            Duration.millis(28)
         );
 
         for (Node cardNode : cards) {
