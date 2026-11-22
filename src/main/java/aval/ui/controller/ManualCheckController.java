@@ -191,7 +191,7 @@ public class ManualCheckController {
                         setGraphic(null);
                         return;
                     }
-                    MatchingConfig cfg =
+                    var cfg =
                         MainUIContext.getInstance().getActiveMatchingConfig();
                     double bandMid =
                         (cfg.getReviewFloor() + cfg.getAutoConfirmThreshold()) / 2.0;

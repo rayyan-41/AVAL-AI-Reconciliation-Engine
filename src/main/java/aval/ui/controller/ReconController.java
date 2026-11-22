@@ -22,6 +22,9 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.EnumSet;
+import java.util.Set;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -32,6 +35,7 @@ import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.concurrent.Task;
+import javafx.css.PseudoClass;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -63,8 +67,8 @@ public class ReconController {
     //-------------- Pipeline & result ----------------------//
     @FXML private VBox pipelineStrip;
     @FXML private FlowPane pipelineStages;
-    private final java.util.Set<MatchingProgressListener.Stage> visitedStages =
-        java.util.EnumSet.noneOf(MatchingProgressListener.Stage.class);
+    private final Set<MatchingProgressListener.Stage> visitedStages =
+        EnumSet.noneOf(MatchingProgressListener.Stage.class);
     private boolean matchingInProgress;
     @FXML private VBox resultStrip;
     @FXML private FlowPane resultChips;
@@ -652,13 +656,13 @@ public class ReconController {
             return;
         }
         boolean complete = stage == MatchingProgressListener.Stage.COMPLETE;
-        int active = java.util.Arrays.asList(PIPELINE_STAGES).indexOf(stage);
+        int active = Arrays.asList(PIPELINE_STAGES).indexOf(stage);
         for (int index = 0; index < PIPELINE_STAGES.length; index++) {
             VBox step = (VBox) pipelineStages.getChildren().get(index);
             Label status = (Label) step.getChildren().get(1);
             boolean inProgress = index == active;
             boolean passed = complete || index < active;
-            step.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("active"), inProgress);
+            step.pseudoClassStateChanged(PseudoClass.getPseudoClass("active"), inProgress);
             status.setText(inProgress ? "In progress" : passed
                 ? (visitedStages.contains(PIPELINE_STAGES[index]) ? "Done" : "Skipped")
                 : "Waiting");
