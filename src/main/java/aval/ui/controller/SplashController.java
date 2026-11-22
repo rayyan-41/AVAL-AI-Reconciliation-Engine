@@ -1,56 +1,52 @@
 package aval.ui.controller;
 
-import javafx.animation.KeyFrame;
-import javafx.animation.Timeline;
+import aval.ui.util.UIAnimationUtil;
+import javafx.animation.PauseTransition;
+import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
-import javafx.scene.control.Label;
-import javafx.scene.control.ProgressBar;
+import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
 public class SplashController {
 
-    private static final String[] MESSAGES = {
-        "Initializing AVAL AIRE runtime...",
-        "Loading vectorization engine...",
-        "Connecting to persistence layer...",
-        "Verifying secure context...",
-        "Ready.",
-    };
-
-    //-------------- Attributes ----------------------//
     @FXML
-    private ProgressBar progressBar;
-
-    @FXML
-    private Label logLabel;
+    private VBox splashContent;
 
     public void initialize() {
-        Timeline tl = new Timeline();
-        for (int i = 0; i < MESSAGES.length; i++) {
-            final int idx = i;
-            double secs = 0.4 + idx * 0.32;
-            tl
-                .getKeyFrames()
-                .add(
-                    new KeyFrame(Duration.seconds(secs), e -> {
-                        progressBar.setProgress(
-                            (double) (idx + 1) / MESSAGES.length
-                        );
-                        logLabel.setText(MESSAGES[idx]);
-                    })
-                );
+        splashContent.sceneProperty().addListener((observable, oldScene, scene) -> {
+            if (scene != null) {
+                Platform.runLater(this::showSignIn);
+            }
+        });
+    }
+
+    private void showSignIn() {
+        Scene scene = splashContent.getScene();
+        if (scene == null || !(scene.getWindow() instanceof Stage stage)
+            || stage.getScene() != scene) {
+            return;
         }
-        tl.setOnFinished(e -> navigateTo("Auth.fxml"));
-        tl.play();
+        if (UIAnimationUtil.isReducedMotion()) {
+            navigateTo("Auth.fxml");
+            return;
+        }
+        UIAnimationUtil.reveal(splashContent);
+        PauseTransition hold = new PauseTransition(Duration.millis(240));
+        hold.setOnFinished(event -> {
+            if (stage.getScene() == scene && stage.isShowing()) {
+                navigateTo("Auth.fxml");
+            }
+        });
+        hold.play();
     }
 
     private void navigateTo(String fxml) {
         try {
-            Stage stage = (Stage) progressBar.getScene().getWindow();
+            Stage stage = (Stage) splashContent.getScene().getWindow();
             FXMLLoader loader = new FXMLLoader(
                 getClass().getResource("/aval/ui/views/" + fxml)
             );
@@ -60,7 +56,7 @@ public class SplashController {
             // Reapply existing stylesheets from the old scene if any
             newScene
                 .getStylesheets()
-                .addAll(progressBar.getScene().getStylesheets());
+                .addAll(splashContent.getScene().getStylesheets());
 
             stage.setScene(newScene);
             stage.centerOnScreen();
