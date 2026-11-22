@@ -15,6 +15,7 @@ import aval.service.ReconciliationService;
 import aval.ui.MainUIContext;
 import aval.ui.util.UIAnimationUtil;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -41,6 +42,9 @@ public class ManualCheckController {
     @FXML private Label mcTitle;
     @FXML private TextField matchSearch;
     @FXML private Label matchDetails;
+    @FXML private Label ledgerEvidence;
+    @FXML private Label bankEvidence;
+    @FXML private HBox evidenceSides;
     @FXML private Label mcSub;
     @FXML private Label mcProgText;
     @FXML private ProgressBar mcProgressBar;
@@ -475,14 +479,26 @@ public class ManualCheckController {
     }
 
     private void showMatchDetails(MatchHypothesis match) {
-        matchDetails.setText(match == null
-            ? "Select a row to compare its source transactions."
-            : "Ledger  " + describeTransaction(match.getLedgerTransaction())
-                + "\nBank     " + describeTransaction(match.getBankTransaction())
-                + "\n" + (match.getJustification() == null ? "" : match.getJustification()));
-        if (match != null) {
-            UIAnimationUtil.reveal(matchDetails);
+        evidenceSides.setVisible(match != null);
+        evidenceSides.setManaged(match != null);
+        if (match == null) {
+            matchDetails.setText("Select a row to compare its source transactions.");
+            return;
         }
+        StandardizedTransaction ledger = match.getLedgerTransaction();
+        StandardizedTransaction bank = match.getBankTransaction();
+        ledgerEvidence.setText(describeTransaction(ledger));
+        bankEvidence.setText(describeTransaction(bank));
+        String reason = match.getJustification();
+        if (ledger != null && bank != null) {
+            String difference = ledger.getAmount().subtract(bank.getAmount()).abs().toPlainString();
+            long days = Math.abs(ChronoUnit.DAYS.between(ledger.getValueDate(), bank.getValueDate()));
+            matchDetails.setText("Amount difference " + difference + " · " + days + " days apart"
+                + (reason == null || reason.isBlank() ? "" : "\n" + reason));
+        } else {
+            matchDetails.setText(reason == null ? "Match evidence is incomplete." : reason);
+        }
+        UIAnimationUtil.reveal(evidenceSides);
     }
 
     private String describeTransaction(StandardizedTransaction transaction) {

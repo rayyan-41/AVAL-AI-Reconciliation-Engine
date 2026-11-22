@@ -37,7 +37,7 @@
           <ProgressBar fx:id="mcProgressBar" maxWidth="Infinity" progress="0" styleClass="mc-progress" />
         </VBox>
 
-        <TableView fx:id="mcTable" styleClass="mc-table data-table" prefHeight="265">
+        <TableView fx:id="mcTable" styleClass="mc-table, data-table, review-grid" prefHeight="265">
           <columns>
             <TableColumn text="Confidence" fx:id="mcConfCol" prefWidth="90" />
             <TableColumn text="Ledger transaction" fx:id="mcLedgerCol" prefWidth="200" />
@@ -47,10 +47,20 @@
           </columns>
         </TableView>
 
-        <VBox fx:id="matchInspector" styleClass="review-inspector" spacing="6">
+        <VBox fx:id="matchInspector" styleClass="review-inspector" spacing="8">
           <Label text="Selected match" styleClass="rev-section-title" />
           <Label fx:id="matchDetails" wrapText="true" styleClass="rev-muted"
                  text="Select a row to compare its source transactions." />
+          <HBox fx:id="evidenceSides" spacing="8" visible="false" managed="false">
+            <VBox styleClass="evidence-side" spacing="5" prefWidth="400" minWidth="0" HBox.hgrow="ALWAYS">
+              <Label text="Ledger" styleClass="rev-section-title" />
+              <Label fx:id="ledgerEvidence" wrapText="true" styleClass="rev-muted" />
+            </VBox>
+            <VBox styleClass="evidence-side" spacing="5" prefWidth="400" minWidth="0" HBox.hgrow="ALWAYS">
+              <Label text="Bank" styleClass="rev-section-title" />
+              <Label fx:id="bankEvidence" wrapText="true" styleClass="rev-muted" />
+            </VBox>
+          </HBox>
         </VBox>
       </VBox>
 
