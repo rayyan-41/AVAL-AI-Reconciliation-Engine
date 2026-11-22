@@ -34,6 +34,7 @@
             <Region HBox.hgrow="ALWAYS" />
             <Label fx:id="mcProgText" styleClass="mc-prog-label-r" />
           </HBox>
+          <Label fx:id="reviewSaveStatus" styleClass="rev-muted" wrapText="true" />
           <ProgressBar fx:id="mcProgressBar" maxWidth="Infinity" progress="0" styleClass="mc-progress" />
         </VBox>
 

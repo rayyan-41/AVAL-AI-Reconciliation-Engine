@@ -46,6 +46,8 @@ public class ManualCheckController {
     @FXML private HBox evidenceSides;
     @FXML private Label mcSub;
     @FXML private Label mcProgText;
+    @FXML private Label reviewSaveStatus;
+    private boolean savingReview;
     @FXML private ProgressBar mcProgressBar;
     @FXML private TableView<MatchHypothesis> mcTable;
     @FXML private TableColumn<MatchHypothesis, Double> mcConfCol;
@@ -116,7 +118,7 @@ public class ManualCheckController {
                 || describeTransaction(match.getBankTransaction()).toLowerCase(Locale.ROOT).contains(query));
         });
         mcTable.getSelectionModel().selectedItemProperty().addListener(
-            (observable, previous, match) -> showMatchDetails(match)
+            (observable, previous, match) -> showMatchDetails(previous, match)
         );
         mcTable.setColumnResizePolicy(TableView.UNCONSTRAINED_RESIZE_POLICY);
         mcConfCol
@@ -334,7 +336,7 @@ public class ManualCheckController {
             .stream()
             .filter(h -> h.getStatus() == HypothesisStatus.PENDING_REVIEW)
             .collect(Collectors.toList());
-        if (pending.isEmpty()) {
+        if (savingReview || pending.isEmpty()) {
             return;
         }
 
@@ -344,10 +346,7 @@ public class ManualCheckController {
             return;
         }
 
-        pending.forEach(h -> applyDecision(h, decision));
-        mcTable.refresh();
-        updateProgress();
-        persistDecisionsAsync(pending, decision, user, svc);
+        persistDecisionsAsync(pending, decision, user, svc, null);
     }
 
     private void resolveItem(
@@ -355,7 +354,7 @@ public class ManualCheckController {
         String decision,
         TableRow<MatchHypothesis> row
     ) {
-        if (index < 0 || index >= mcTable.getItems().size()) {
+        if (savingReview || index < 0 || index >= mcTable.getItems().size()) {
             return;
         }
 
@@ -370,12 +369,7 @@ public class ManualCheckController {
             return;
         }
 
-        flashResolvedRow(row, decision, () -> {
-            applyDecision(h, decision);
-            mcTable.refresh();
-            updateProgress();
-            persistDecisionsAsync(List.of(h), decision, user, svc);
-        });
+        persistDecisionsAsync(List.of(h), decision, user, svc, row);
     }
 
     private void updateProgress() {
@@ -462,7 +456,7 @@ public class ManualCheckController {
         return button;
     }
 
-    private void showMatchDetails(MatchHypothesis match) {
+    private void showMatchDetails(MatchHypothesis previous, MatchHypothesis match) {
         evidenceSides.setVisible(match != null);
         evidenceSides.setManaged(match != null);
         if (match == null) {
@@ -482,7 +476,10 @@ public class ManualCheckController {
         } else {
             matchDetails.setText(reason == null ? "Match evidence is incomplete." : reason);
         }
-        UIAnimationUtil.reveal(evidenceSides);
+        if (previous != null && previous != match) {
+            int direction = mcTable.getItems().indexOf(match) >= mcTable.getItems().indexOf(previous) ? 1 : -1;
+            UIAnimationUtil.reveal(evidenceSides, direction * 6, 0);
+        }
     }
 
     private String describeTransaction(StandardizedTransaction transaction) {
@@ -494,38 +491,15 @@ public class ManualCheckController {
             + transaction.getNarrative() + "  ·  " + transaction.getTransactionId();
     }
 
-    private void flashResolvedRow(
-        TableRow<MatchHypothesis> row,
-        String decision,
-        Runnable onFinished
-    ) {
-        if (row == null || UIAnimationUtil.isReducedMotion()) {
-            onFinished.run();
+    private void confirmVisualSave(TableRow<MatchHypothesis> row, MatchHypothesis match) {
+        if (row == null || row.getItem() != match || UIAnimationUtil.isReducedMotion()) {
             return;
         }
-        String originalStyle = row.getStyle() == null ? "" : row.getStyle();
-        String flashColor = DECISION_CONFIRMED.equals(decision)
-            ? "rgba(26, 92, 42, 0.18)"
-            : "rgba(153, 27, 27, 0.18)";
-        row.setStyle("-fx-background-color: " + flashColor + ";");
+        var saved = javafx.css.PseudoClass.getPseudoClass("decision-saved");
+        row.pseudoClassStateChanged(saved, true);
         PauseTransition flash = new PauseTransition(Duration.millis(150));
-        flash.setOnFinished(e -> {
-            row.setStyle(originalStyle);
-            onFinished.run();
-        });
+        flash.setOnFinished(event -> row.pseudoClassStateChanged(saved, false));
         flash.play();
-    }
-
-    private void applyDecision(MatchHypothesis hypothesis, String decision) {
-        if (hypothesis.getStatus() != HypothesisStatus.PENDING_REVIEW) {
-            return;
-        }
-        if (DECISION_CONFIRMED.equals(decision)) {
-            hypothesis.setStatus(HypothesisStatus.APPROVED);
-        } else {
-            hypothesis.setStatus(HypothesisStatus.REJECTED);
-        }
-        resolved++;
     }
 
     private SystemUser getOrCreateCurrentUser() {
@@ -567,40 +541,88 @@ public class ManualCheckController {
         List<MatchHypothesis> hypotheses,
         String decision,
         SystemUser user,
-        ReconciliationService svc
+        ReconciliationService service,
+        TableRow<MatchHypothesis> row
     ) {
-        Task<Void> persistTask = new Task<>() {
+        MainUIContext context = MainUIContext.getInstance();
+        var workspace = context.getActiveWorkspace();
+        List<MatchHypothesis> saved = new ArrayList<>();
+        List<ReconciliationRecord> approvals = new ArrayList<>();
+        savingReview = true;
+        reviewSaveStatus.setText("Saving decision…");
+        btnApproveAllPending.setDisable(true);
+        btnRejectAllPending.setDisable(true);
+        Task<Void> task = new Task<>() {
             @Override
             protected Void call() {
-                for (MatchHypothesis h : hypotheses) {
+                for (MatchHypothesis match : hypotheses) {
                     if (DECISION_CONFIRMED.equals(decision)) {
-                        ReconciliationRecord record = svc.confirmHypothesis(
-                            h,
-                            user
-                        );
-                        MainUIContext.getInstance().addReconciledRecord(record);
+                        approvals.add(service.confirmHypothesis(match, user));
                     } else {
-                        svc.rejectHypothesis(h, user);
+                        service.rejectHypothesis(match, user);
                     }
+                    saved.add(match);
                 }
                 return null;
             }
         };
-        persistTask.setOnFailed(e ->
-            Platform.runLater(() -> {
-                Alert alert = new Alert(Alert.AlertType.ERROR);
-                alert.setTitle("Save Failed");
-                alert.setHeaderText("Could not save review decision(s)");
-                alert.setContentText(
-                    "Error: " + persistTask.getException().getMessage() +
-                    "\n\nSome decisions may not have been persisted. Please retry."
-                );
-                alert.showAndWait();
-            })
-        );
-        Thread thread = new Thread(persistTask);
+        Runnable refresh = () -> {
+            savingReview = false;
+            btnApproveAllPending.setDisable(false);
+            btnRejectAllPending.setDisable(false);
+            if (context.getActiveWorkspace() == workspace) {
+                approvals.forEach(context::addReconciledRecord);
+                for (MatchHypothesis match : saved) {
+                    if (match.getStatus() == HypothesisStatus.REJECTED) {
+                        returnRejectedToUnmatched(match, context);
+                    }
+                }
+                loadUnmatchedTransactions();
+            }
+            resolved = (int) hypothesesList.stream()
+                .filter(match -> match.getStatus() != HypothesisStatus.PENDING_REVIEW)
+                .count();
+            mcTable.refresh();
+            updateProgress();
+        };
+        task.setOnSucceeded(event -> {
+            refresh.run();
+            reviewSaveStatus.setText(saved.size() == 1 ? "Decision saved" : saved.size() + " decisions saved");
+            confirmVisualSave(row, hypotheses.get(0));
+        });
+        task.setOnFailed(event -> {
+            refresh.run();
+            reviewSaveStatus.setText((saved.isEmpty() ? "Decision could not be saved. "
+                : saved.size() + " saved. Remaining decisions were not saved. ")
+                + task.getException().getMessage());
+            UIAnimationUtil.reveal(reviewSaveStatus);
+        });
+        Thread thread = new Thread(task);
         thread.setDaemon(true);
         thread.start();
+    }
+
+    private void returnRejectedToUnmatched(MatchHypothesis match, MainUIContext context) {
+        StandardizedTransaction ledger = match.getLedgerTransaction();
+        StandardizedTransaction bank = match.getBankTransaction();
+        if (ledger != null && hypothesesList.stream().noneMatch(candidate ->
+            candidate.getStatus() != HypothesisStatus.REJECTED && candidate.getLedgerTransaction() != null
+                && candidate.getLedgerTransaction().getTransactionId().equals(ledger.getTransactionId()))) {
+            var unmatched = new ArrayList<>(context.getUnmatchedLedger());
+            if (unmatched.stream().noneMatch(transaction -> transaction.getTransactionId().equals(ledger.getTransactionId()))) {
+                unmatched.add(ledger);
+                context.setUnmatchedLedger(unmatched);
+            }
+        }
+        if (bank != null && hypothesesList.stream().noneMatch(candidate ->
+            candidate.getStatus() != HypothesisStatus.REJECTED && candidate.getBankTransaction() != null
+                && candidate.getBankTransaction().getTransactionId().equals(bank.getTransactionId()))) {
+            var unmatched = new ArrayList<>(context.getUnmatchedBank());
+            if (unmatched.stream().noneMatch(transaction -> transaction.getTransactionId().equals(bank.getTransactionId()))) {
+                unmatched.add(bank);
+                context.setUnmatchedBank(unmatched);
+            }
+        }
     }
 
     /**
