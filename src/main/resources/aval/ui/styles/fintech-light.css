@@ -1000,3 +1000,7 @@
 
 .overview-content { -fx-padding: 0 0 24; }
 .report-lineage .table-cell { -fx-padding: 0 7; }
+
+.welcome-screen { -fx-background-color: #ffffff; -fx-padding: 32 48; }
+.welcome-wordmark { -fx-font-family: "Jura Light"; -fx-font-size: 64px; -fx-text-fill: #800020; }
+.welcome-screen .button { -fx-padding: 10 16; }

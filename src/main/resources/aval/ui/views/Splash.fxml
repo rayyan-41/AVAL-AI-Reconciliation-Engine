@@ -1,12 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
-<StackPane prefWidth="800" prefHeight="500" styleClass="entry-brand"
+
+<StackPane prefWidth="800" prefHeight="500" styleClass="welcome-screen"
     xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
     fx:controller="aval.ui.controller.SplashController">
-  <VBox fx:id="splashContent" alignment="CENTER" spacing="12">
-    <Label text="AIRE" styleClass="entry-mark" />
-    <Label text="Financial reconciliation" styleClass="entry-headline" />
+  <VBox alignment="CENTER_LEFT" spacing="16" maxWidth="540" maxHeight="250">
+    <Label fx:id="wordmark" text="AVAL" styleClass="welcome-wordmark" />
+    <Label text="Financial reconciliation" styleClass="rev-page-title" wrapText="true" />
+    <Button fx:id="continueButton" text="Continue to sign in" styleClass="rev-primary"
+            defaultButton="true" onAction="#showSignIn" />
   </VBox>
 </StackPane>
