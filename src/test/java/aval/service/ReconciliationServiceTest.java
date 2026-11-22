@@ -109,6 +109,30 @@ public class ReconciliationServiceTest {
     }
 
     @Test
+    void runMatching_keepsCompetingRuleAndSemanticCandidatesInReview() {
+        LocalDate date = LocalDate.of(2025, 1, 1);
+        var firstLedger = ledgerTx(new BigDecimal("500"), date);
+        var nextLedger = ledgerTx(new BigDecimal("600"), date);
+        var firstBank = bankTx(new BigDecimal("500"), date);
+        var secondBank = bankTx(new BigDecimal("500"), date);
+        var nextBank = bankTx(new BigDecimal("600"), date);
+        var candidates = List.of(
+            new MatchHypothesis(firstLedger, firstBank, 1.0, MatchType.EXACT_RULE),
+            new MatchHypothesis(firstLedger, secondBank, 1.0, MatchType.EXACT_RULE),
+            new MatchHypothesis(nextLedger, nextBank, 0.99, MatchType.AI_PROBABILISTIC)
+        );
+        var ledger = List.of(firstLedger, nextLedger);
+        var bank = List.of(firstBank, secondBank, nextBank);
+        when(mockMatchingEngine.generateHypotheses(ledger, bank)).thenReturn(candidates);
+
+        ReconciliationResult result = service.runMatching(workspace, ledger, bank);
+
+        assertTrue(result.getAutoReconciledRecords().isEmpty());
+        assertEquals(candidates, result.getHypotheses());
+        assertTrue(candidates.stream().allMatch(candidate -> candidate.getStatus() == HypothesisStatus.PENDING_REVIEW));
+    }
+
+    @Test
     void runMatching_belowReviewFloor_isRejected() {
         MatchHypothesis hyp = new MatchHypothesis(
             ledgerTx(new BigDecimal("500.00"), LocalDate.now()),

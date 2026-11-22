@@ -22,6 +22,9 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 import java.util.List;
 
 //@desc:   Central orchestrator for the AI reconciliation pipeline, coordinating engines and
@@ -99,16 +102,34 @@ public class ReconciliationService {
             "system_auto", aval.common.enums.UserRole.ADMIN, "System"
         );
 
+        Map<UUID, Integer> ledgerUses = new HashMap<>();
+        Map<UUID, Integer> bankUses = new HashMap<>();
+        for (MatchHypothesis candidate : candidates) {
+            if (candidate.getConfidenceScore() >= reviewFloor) {
+                ledgerUses.merge(candidate.getLedgerTransaction().getTransactionId(), 1, Integer::sum);
+                bankUses.merge(candidate.getBankTransaction().getTransactionId(), 1, Integer::sum);
+            }
+        }
+
         for (MatchHypothesis hypothesis : candidates) {
-            if (hypothesis.getConfidenceScore() >= threshold) {
+            boolean unambiguous = ledgerUses.getOrDefault(hypothesis.getLedgerTransaction().getTransactionId(), 0) == 1
+                && bankUses.getOrDefault(hypothesis.getBankTransaction().getTransactionId(), 0) == 1;
+            if (hypothesis.getConfidenceScore() >= threshold
+                && hypothesis.getMatchType() == MatchType.EXACT_RULE && unambiguous) {
                 hypothesis.setStatus(HypothesisStatus.AUTO_RECONCILED);
-                hypothesis.setJustification("Auto-reconciled: Score exceeds " + threshold);
+                String evidence = hypothesis.getJustification();
+                hypothesis.setJustification(evidence == null || evidence.isBlank()
+                    ? "Auto-reconciled by an unambiguous rule match."
+                    : "Auto-reconciled: " + evidence);
                 autoRecords.add(new ReconciliationRecord(hypothesis, systemUser));
             } else if (hypothesis.getConfidenceScore() < reviewFloor) {
                 hypothesis.setStatus(HypothesisStatus.REJECTED);
                 hypothesis.setJustification("Auto-rejected: Score below review floor " + reviewFloor);
             } else {
                 hypothesis.setStatus(HypothesisStatus.PENDING_REVIEW);
+                if (!unambiguous && hypothesis.getMatchType() == MatchType.EXACT_RULE) {
+                    hypothesis.setJustification("More than one candidate shares this ledger or bank transaction.");
+                }
             }
         }
 

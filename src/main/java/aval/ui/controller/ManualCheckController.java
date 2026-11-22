@@ -10,7 +10,6 @@ import aval.domain.ai.MatchHypothesis;
 import aval.domain.ai.ReconciliationRecord;
 import aval.domain.ai.StandardizedTransaction;
 import aval.domain.ai.UnresolvableRecord;
-import aval.domain.core.MatchingConfig;
 import aval.service.ReconciliationService;
 import aval.ui.MainUIContext;
 import aval.ui.util.UIAnimationUtil;
@@ -100,14 +99,7 @@ public class ManualCheckController {
 
     @FXML
     public void initialize() {
-        MatchingConfig config = MainUIContext.getInstance().getActiveMatchingConfig();
-        mcSub.setText(
-            String.format(
-                Locale.ENGLISH,
-                "Approve or reject AI-suggested matches below the %.0f%% auto-confirm threshold.",
-                config.getAutoConfirmThreshold() * 100
-            )
-        );
+        mcSub.setText("Review semantic suggestions and competing matches before approving.");
         UIAnimationUtil.applyButtonPressFeedback(btnApproveAllPending);
         UIAnimationUtil.applyButtonPressFeedback(btnRejectAllPending);
         setupUnifiedTables();
@@ -272,15 +264,7 @@ public class ManualCheckController {
     public void setItems(List<MatchHypothesis> pendingHypotheses) {
         List<MatchHypothesis> source =
             pendingHypotheses != null ? pendingHypotheses : List.of();
-        double autoThreshold = MainUIContext.getInstance()
-            .getActiveMatchingConfig()
-            .getAutoConfirmThreshold();
-        hypothesesList.setAll(
-            source
-                .stream()
-                .filter(h -> h.getConfidenceScore() < autoThreshold)
-                .collect(Collectors.toList())
-        );
+        hypothesesList.setAll(source);
         resolved = (int) hypothesesList
             .stream()
             .filter(h -> h.getStatus() != HypothesisStatus.PENDING_REVIEW)
