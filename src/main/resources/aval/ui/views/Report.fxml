@@ -29,7 +29,7 @@
         <ToggleButton fx:id="filterApproved" text="Manually approved" styleClass="filter-pill" onAction="#handleFilterApproved" />
         <ToggleButton fx:id="filterRejected" text="Rejected" styleClass="filter-pill" onAction="#handleFilterRejected" />
       </FlowPane>
-    <TableView fx:id="lineageTable" styleClass="data-table">
+    <TableView fx:id="lineageTable" styleClass="data-table, report-lineage">
       <columns>
         <TableColumn text="Ledger Ref" fx:id="rlRefCol" prefWidth="110" />
         <TableColumn text="Ledger description" fx:id="rlNarrCol" />

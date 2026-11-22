@@ -999,3 +999,4 @@
 .review-grid .column-header .label { -fx-alignment: CENTER_LEFT; -fx-text-fill: #51445c; }
 
 .overview-content { -fx-padding: 0 0 24; }
+.report-lineage .table-cell { -fx-padding: 0 7; }

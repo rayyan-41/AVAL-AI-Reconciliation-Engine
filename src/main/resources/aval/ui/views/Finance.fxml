@@ -18,9 +18,9 @@
         <Label fx:id="fdSub" styleClass="rev-muted" wrapText="true" />
       </VBox>
 
-      <TilePane fx:id="statRow" hgap="10" vgap="10" prefColumns="5" prefTileWidth="150" />
+      <TilePane fx:id="statRow" hgap="10" vgap="10" prefColumns="5" prefTileWidth="150" tileAlignment="TOP_LEFT" />
 
-      <TilePane hgap="12" vgap="12" prefColumns="3" prefTileWidth="256">
+      <TilePane hgap="12" vgap="12" prefColumns="3" prefTileWidth="256" tileAlignment="TOP_LEFT">
         <VBox styleClass="reconcile-card" maxWidth="Infinity" spacing="12">
           <Label text="Company profile" styleClass="rev-section-title" />
           <GridPane fx:id="coGrid" styleClass="meta-grid" />

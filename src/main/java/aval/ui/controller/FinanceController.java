@@ -280,11 +280,12 @@ public class FinanceController {
 
     private Label makeGridLabel(String text, boolean isKey) {
         Label l = new Label(text);
+        l.setWrapText(true);
+        l.setMinHeight(Region.USE_PREF_SIZE);
         if (isKey) {
             l.setStyle("-fx-text-fill: -fx-text-muted; -fx-font-size: 13px;");
         } else {
             l.setStyle("-fx-text-fill: -fx-text-primary; -fx-font-size: 13px; -fx-font-weight: bold;");
-            l.setWrapText(true);
         }
         return l;
     }

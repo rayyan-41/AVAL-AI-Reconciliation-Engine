@@ -22,6 +22,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.TilePane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
@@ -447,6 +448,8 @@ public class ReportController {
                 getNarrative(data.getValue().getBankTransaction())
             )
         );
+        rlNarrCol.setCellFactory(column -> narrativeCell());
+        rbNarrCol.setCellFactory(column -> narrativeCell());
         rTypeCol.setCellValueFactory(data ->
             new SimpleStringProperty(switch (data.getValue().getMatchType()) {
                 case EXACT_RULE -> "Rule";
@@ -503,6 +506,17 @@ public class ReportController {
     }
 
     //-------------- Methods ----------------------//
+    private TableCell<MatchHypothesis, String> narrativeCell() {
+        return new TableCell<>() {
+            @Override
+            protected void updateItem(String text, boolean empty) {
+                super.updateItem(text, empty);
+                setText(empty ? null : text);
+                setTooltip(empty || text == null || text.isBlank() ? null : new Tooltip(text));
+            }
+        };
+    }
+
     private VBox makeStatCard(
         String label,
         String value,
