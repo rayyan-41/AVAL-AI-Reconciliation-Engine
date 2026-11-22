@@ -30,8 +30,10 @@
            wrapText="true" visible="false" managed="false" />
   </VBox>
 
-  <HBox fx:id="pipelineStrip" styleClass="reconcile-card, pipeline-strip"
-        visible="false" managed="false" alignment="CENTER" />
+  <VBox fx:id="pipelineStrip" styleClass="reconcile-card" spacing="12" visible="false" managed="false">
+    <Label text="Reconciliation progress" styleClass="rev-section-title" />
+    <FlowPane fx:id="pipelineStages" hgap="10" vgap="8" />
+  </VBox>
 
   <VBox fx:id="resultStrip" styleClass="reconcile-card" spacing="12" visible="false" managed="false">
     <Label text="Reconciliation results" styleClass="rev-section-title" />

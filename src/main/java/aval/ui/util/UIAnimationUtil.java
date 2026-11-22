@@ -20,6 +20,8 @@ import javafx.util.Duration;
 public final class UIAnimationUtil {
 
     private static final Object SCALE_ANIMATION = new Object();
+    private static final Object REVEAL_ANIMATION = new Object();
+    private static final Interpolator ENTRANCE_EASE = Interpolator.SPLINE(0.23, 1, 0.32, 1);
     private static boolean reducedMotion = Boolean.getBoolean("aval.reduceMotion");
 
     private UIAnimationUtil() {}
@@ -33,17 +35,34 @@ public final class UIAnimationUtil {
     }
 
     public static Animation reveal(Node node) {
+        return reveal(node, 0, 5);
+    }
+
+    public static Animation reveal(Node node, double offsetX, double offsetY) {
+        if (node.getProperties().remove(REVEAL_ANIMATION) instanceof Animation previous) {
+            previous.stop();
+        }
+        node.setOpacity(1);
+        node.setTranslateX(0);
+        node.setTranslateY(0);
         if (reducedMotion) {
             return null;
         }
-        FadeTransition fade = new FadeTransition(Duration.millis(165), node);
-        fade.setFromValue(0.55);
+        Duration duration = Duration.millis(170);
+        FadeTransition fade = new FadeTransition(duration, node);
+        fade.setFromValue(0.7);
         fade.setToValue(1);
-        TranslateTransition slide = new TranslateTransition(Duration.millis(165), node);
-        slide.setFromY(6);
+        fade.setInterpolator(ENTRANCE_EASE);
+        TranslateTransition slide = new TranslateTransition(duration, node);
+        slide.setFromX(offsetX);
+        slide.setToX(0);
+        slide.setFromY(offsetY);
         slide.setToY(0);
+        slide.setInterpolator(ENTRANCE_EASE);
+
         ParallelTransition transition = new ParallelTransition(fade, slide);
-        transition.setInterpolator(Interpolator.EASE_OUT);
+        node.getProperties().put(REVEAL_ANIMATION, transition);
+        transition.setOnFinished(event -> node.getProperties().remove(REVEAL_ANIMATION, transition));
         transition.play();
         return transition;
     }
@@ -105,7 +124,7 @@ public final class UIAnimationUtil {
     }
 
     public static void applyButtonPressFeedback(Node node) {
-        node.setOnMousePressed(e -> animateScale(node, 0.95, Duration.millis(90)));
+        node.setOnMousePressed(e -> animateScale(node, 0.97, Duration.millis(90)));
         node.setOnMouseReleased(e -> animateScale(node, 1.0, Duration.millis(110)));
         node.setOnMouseExited(e -> animateScale(node, 1.0, Duration.millis(110)));
     }

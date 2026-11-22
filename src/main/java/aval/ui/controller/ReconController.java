@@ -61,7 +61,11 @@ public class ReconController {
     @FXML private Label stepBank;
 
     //-------------- Pipeline & result ----------------------//
-    @FXML private HBox pipelineStrip;
+    @FXML private VBox pipelineStrip;
+    @FXML private FlowPane pipelineStages;
+    private final java.util.Set<MatchingProgressListener.Stage> visitedStages =
+        java.util.EnumSet.noneOf(MatchingProgressListener.Stage.class);
+    private boolean matchingInProgress;
     @FXML private VBox resultStrip;
     @FXML private FlowPane resultChips;
     @FXML private Button btnReview;
@@ -483,6 +487,9 @@ public class ReconController {
         setShown(loadedPane, state == SourceState.LOADED);
         replaceButton.setVisible(state == SourceState.LOADED);
         replaceButton.setManaged(state == SourceState.LOADED);
+        if (state != SourceState.EMPTY) {
+            UIAnimationUtil.reveal(state == SourceState.LOADING ? loadingPane : loadedPane);
+        }
     }
 
     private static void setShown(javafx.scene.Node node, boolean shown) {
@@ -560,17 +567,21 @@ public class ReconController {
         boolean ready =
             !ctx.getStandardizedLedgerTransactions().isEmpty() &&
             !ctx.getStandardizedBankTransactions().isEmpty();
-        if (!ready) {
+        if (!ready || matchingInProgress) {
             updateReconButtonState();
             return;
         }
 
-        setShown(actionBar, false);
+        matchingInProgress = true;
+        btnRecon.setDisable(true);
+        btnRecon.setText("Reconciling…");
+        reconHint.setText("Checking the loaded ledger and bank statement.");
         setShown(resultStrip, false);
         setShown(pipelineStrip, true);
         ledgerPanel.setDisable(true);
         bankPanel.setDisable(true);
         buildPipelineSteps();
+        markPipelineStage(MatchingProgressListener.Stage.PREPARE);
         UIAnimationUtil.reveal(pipelineStrip);
 
         Task<ReconciliationResult> task = new Task<>() {
@@ -596,77 +607,64 @@ public class ReconController {
             }
         };
 
-        task.setOnSucceeded(e -> Platform.runLater(() -> onReconciliationDone(task.getValue())));
-        task.setOnFailed(e ->
-            Platform.runLater(() -> {
-                String errMsg = task.getException() != null
-                    ? task.getException().getMessage()
-                    : "Unknown error";
-                reconHint.setText("Reconciliation failed: " + errMsg);
-                setShown(pipelineStrip, false);
-                setShown(actionBar, true);
-                ledgerPanel.setDisable(false);
-                bankPanel.setDisable(false);
-            })
-        );
+        task.setOnSucceeded(e -> {
+            finishRunControls();
+            onReconciliationDone(task.getValue());
+        });
+        task.setOnFailed(e -> {
+            finishRunControls();
+            Throwable failure = task.getException();
+            reconHint.setText("Reconciliation failed. " +
+                (failure == null ? "Try running it again." : failure.getMessage()));
+            setShown(pipelineStrip, false);
+            UIAnimationUtil.reveal(reconHint);
+        });
 
         Thread thread = new Thread(task);
         thread.setDaemon(true);
         thread.start();
     }
 
+    private void finishRunControls() {
+        matchingInProgress = false;
+        btnRecon.setText("Run reconciliation");
+        ledgerPanel.setDisable(false);
+        bankPanel.setDisable(false);
+        updateReconButtonState();
+    }
+
     private void buildPipelineSteps() {
-        pipelineStrip.getChildren().clear();
-        for (int i = 0; i < PIPELINE_STAGES.length; i++) {
-            if (i > 0) {
-                Region connector = new Region();
-                connector.getStyleClass().add("pl-connector");
-                pipelineStrip.getChildren().add(connector);
-            }
-            Region dot = new Region();
-            dot.getStyleClass().add("pl-dot");
-            Label label = new Label(PIPELINE_LABELS[i]);
+        visitedStages.clear();
+        pipelineStages.getChildren().clear();
+        for (String name : PIPELINE_LABELS) {
+            Label label = new Label(name);
             label.getStyleClass().add("pl-label");
-            VBox step = new VBox(6, dot, label);
-            step.setAlignment(javafx.geometry.Pos.CENTER);
-            step.getStyleClass().add("pl-step");
-            pipelineStrip.getChildren().add(step);
+            Label state = new Label("Waiting");
+            state.getStyleClass().add("rev-muted");
+            VBox step = new VBox(3, label, state);
+            step.getStyleClass().add("run-stage");
+            pipelineStages.getChildren().add(step);
         }
     }
 
     private void markPipelineStage(MatchingProgressListener.Stage stage) {
-        int activeIdx = -1;
-        if (stage == MatchingProgressListener.Stage.COMPLETE) {
-            activeIdx = PIPELINE_STAGES.length; // everything done
-        } else {
-            for (int i = 0; i < PIPELINE_STAGES.length; i++) {
-                if (PIPELINE_STAGES[i] == stage) {
-                    activeIdx = i;
-                    break;
-                }
-            }
-        }
-        if (activeIdx < 0) {
+        if (stage != MatchingProgressListener.Stage.COMPLETE && !visitedStages.add(stage)) {
             return;
         }
-        int stepIdx = 0;
-        for (javafx.scene.Node node : pipelineStrip.getChildren()) {
-            if (!(node instanceof VBox step)) {
-                continue;
+        boolean complete = stage == MatchingProgressListener.Stage.COMPLETE;
+        int active = java.util.Arrays.asList(PIPELINE_STAGES).indexOf(stage);
+        for (int index = 0; index < PIPELINE_STAGES.length; index++) {
+            VBox step = (VBox) pipelineStages.getChildren().get(index);
+            Label status = (Label) step.getChildren().get(1);
+            boolean inProgress = index == active;
+            boolean passed = complete || index < active;
+            step.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("active"), inProgress);
+            status.setText(inProgress ? "In progress" : passed
+                ? (visitedStages.contains(PIPELINE_STAGES[index]) ? "Done" : "Skipped")
+                : "Waiting");
+            if (inProgress) {
+                UIAnimationUtil.reveal(status, 0, 3);
             }
-            Region dot = (Region) step.getChildren().get(0);
-            Label label = (Label) step.getChildren().get(1);
-            if (stepIdx < activeIdx) {
-                dot.getStyleClass().setAll("pl-dot", "pl-dot-done");
-                label.getStyleClass().setAll("pl-label", "pl-label-done");
-            } else if (stepIdx == activeIdx) {
-                dot.getStyleClass().setAll("pl-dot", "pl-dot-active");
-                label.getStyleClass().setAll("pl-label", "pl-label-active");
-            } else {
-                dot.getStyleClass().setAll("pl-dot");
-                label.getStyleClass().setAll("pl-label");
-            }
-            stepIdx++;
         }
     }
 
@@ -754,9 +752,6 @@ public class ReconController {
         setShown(resultStrip, true);
         UIAnimationUtil.reveal(resultStrip);
 
-        ledgerPanel.setDisable(false);
-        bankPanel.setDisable(false);
-
         IWorkspaceController wsc = ctx.getWorkspaceController();
         if (wsc instanceof WorkspaceController wc) {
             wc.notifyReconciliationCompleted();
@@ -808,7 +803,7 @@ public class ReconController {
         List<StandardizedTransaction> bank = ctx.getStandardizedBankTransactions();
         boolean ledgerReady = ledger != null && !ledger.isEmpty();
         boolean bankReady = bank != null && !bank.isEmpty();
-        btnRecon.setDisable(!(ledgerReady && bankReady));
+        btnRecon.setDisable(matchingInProgress || !(ledgerReady && bankReady));
 
         applyStepChip(stepLedger, "Ledger needed", "Ledger ready", ledgerReady);
         applyStepChip(stepBank, "Statement needed", "Statement ready", bankReady);
