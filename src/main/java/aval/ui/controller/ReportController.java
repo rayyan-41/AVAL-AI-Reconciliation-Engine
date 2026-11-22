@@ -90,6 +90,7 @@ public class ReportController {
         setupFilterGroup();
         UIAnimationUtil.applyButtonPressFeedback(btnGenerate);
         UIAnimationUtil.applyButtonPressFeedback(btnEmail);
+        btnEmail.setDisable(true);
 
         List<MatchHypothesis> existing =
             MainUIContext.getInstance().getAllHypotheses();
@@ -282,8 +283,10 @@ public class ReportController {
             "_" +
             period +
             ".csv";
-        this.lastGeneratedReportPath = outputPath;
-        showFeedback("Generating report...");
+        lastGeneratedReportPath = null;
+        btnGenerate.setDisable(true);
+        btnEmail.setDisable(true);
+        showFeedback("Generating report…");
 
         Task<Void> task = new Task<>() {
             @Override
@@ -313,21 +316,24 @@ public class ReportController {
                     unmatchedB,
                     stillPending,
                     anomalies,
+                    ctx.getUnresolvableRecords(),
                     outputPath
                 );
                 return null;
             }
         };
-        task.setOnSucceeded(e ->
-            Platform.runLater(() ->
-                showFeedback("Report saved to: " + outputPath)
-            )
-        );
-        task.setOnFailed(e ->
-            Platform.runLater(() ->
-                showFeedback("Error: " + task.getException().getMessage())
-            )
-        );
+        task.setOnSucceeded(event -> {
+            btnGenerate.setDisable(false);
+            lastGeneratedReportPath = outputPath;
+            btnEmail.setDisable(false);
+            showFeedback("Report saved to " + outputPath);
+            UIAnimationUtil.reveal(feedbackLabel);
+        });
+        task.setOnFailed(event -> {
+            btnGenerate.setDisable(false);
+            showFeedback("Could not save report. " + task.getException().getMessage());
+            UIAnimationUtil.reveal(feedbackLabel);
+        });
 
         Thread thread = new Thread(task);
         thread.setDaemon(true);
