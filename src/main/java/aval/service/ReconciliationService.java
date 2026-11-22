@@ -160,14 +160,20 @@ public class ReconciliationService {
         MatchHypothesis hypothesis,
         SystemUser confirmingUser
     ) {
+        HypothesisStatus previousStatus = hypothesis.getStatus();
+        String previousEvidence = hypothesis.getJustification();
         hypothesis.setStatus(HypothesisStatus.APPROVED);
-        hypothesis.setJustification("Confirmed by " + confirmingUser.getUsername());
+        hypothesis.setJustification(reviewEvidence("Confirmed", confirmingUser, previousEvidence));
 
         ReconciliationRecord record = new ReconciliationRecord(hypothesis, confirmingUser);
-        List<ReconciliationRecord> records = new ArrayList<>();
-        records.add(record);
-        dataStore.saveReconciliationRecords(records);
-        return record;
+        try {
+            dataStore.saveReviewApproval(hypothesis, record);
+            return record;
+        } catch (RuntimeException failure) {
+            hypothesis.setStatus(previousStatus);
+            hypothesis.setJustification(previousEvidence);
+            throw failure;
+        }
     }
 
     /**
@@ -177,12 +183,22 @@ public class ReconciliationService {
         MatchHypothesis hypothesis,
         SystemUser rejectingUser
     ) {
+        HypothesisStatus previousStatus = hypothesis.getStatus();
+        String previousEvidence = hypothesis.getJustification();
         hypothesis.setStatus(HypothesisStatus.REJECTED);
-        hypothesis.setJustification("Rejected by " + rejectingUser.getUsername());
+        hypothesis.setJustification(reviewEvidence("Rejected", rejectingUser, previousEvidence));
+        try {
+            dataStore.saveMatchHypotheses(List.of(hypothesis));
+        } catch (RuntimeException failure) {
+            hypothesis.setStatus(previousStatus);
+            hypothesis.setJustification(previousEvidence);
+            throw failure;
+        }
+    }
 
-        List<MatchHypothesis> hypotheses = new ArrayList<>();
-        hypotheses.add(hypothesis);
-        dataStore.saveMatchHypotheses(hypotheses);
+    private String reviewEvidence(String decision, SystemUser reviewer, String evidence) {
+        String action = decision + " by " + reviewer.getUsername();
+        return evidence == null || evidence.isBlank() ? action : action + " · " + evidence;
     }
 
     // =========================================================

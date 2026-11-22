@@ -485,6 +485,49 @@ public class DataStore {
         }
     }
 
+    public void saveReviewApproval(MatchHypothesis hypothesis, ReconciliationRecord record) {
+        UUID ledgerId = hypothesis.getLedgerTransaction().getTransactionId();
+        UUID bankId = hypothesis.getBankTransaction().getTransactionId();
+        try (Connection conn = dataSource.getConnection()) {
+            conn.setAutoCommit(false);
+            try {
+                lockTransaction(conn, "SELECT transaction_id FROM standardized_ledger WHERE transaction_id = ? FOR UPDATE", ledgerId);
+                lockTransaction(conn, "SELECT transaction_id FROM standardized_bank WHERE transaction_id = ? FOR UPDATE", bankId);
+                try (PreparedStatement conflict = conn.prepareStatement(
+                    "SELECT 1 FROM reconciliation_records r JOIN match_hypotheses h ON h.hypothesis_id = r.hypothesis_id "
+                    + "WHERE h.ledger_id = ? OR h.bank_id = ?"
+                )) {
+                    conflict.setObject(1, ledgerId);
+                    conflict.setObject(2, bankId);
+                    try (ResultSet rows = conflict.executeQuery()) {
+                        if (rows.next()) {
+                            throw new IllegalStateException("One of these transactions already has a saved match.");
+                        }
+                    }
+                }
+                saveMatchHypothesesWithConn(conn, List.of(hypothesis));
+                saveReconciliationRecordsWithConn(conn, List.of(record));
+                conn.commit();
+            } catch (SQLException | RuntimeException failure) {
+                conn.rollback();
+                throw failure;
+            }
+        } catch (SQLException failure) {
+            throw new IllegalStateException("Could not save the review decision.", failure);
+        }
+    }
+
+    private void lockTransaction(Connection conn, String sql, UUID id) throws SQLException {
+        try (PreparedStatement statement = conn.prepareStatement(sql)) {
+            statement.setObject(1, id);
+            try (ResultSet rows = statement.executeQuery()) {
+                if (!rows.next()) {
+                    throw new IllegalStateException("A source transaction is no longer available.");
+                }
+            }
+        }
+    }
+
     private void saveMatchHypothesesWithConn(
         Connection conn,
         List<MatchHypothesis> hypotheses

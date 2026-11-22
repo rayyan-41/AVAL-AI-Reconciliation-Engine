@@ -249,7 +249,7 @@ public class ReconciliationServiceTest {
             bankTx(new BigDecimal("100.00"), LocalDate.now()),
             0.8, MatchType.EXACT_RULE
         );
-        doNothing().when(mockDataStore).saveReconciliationRecords(anyList());
+        doNothing().when(mockDataStore).saveReviewApproval(any(), any());
 
         service.confirmHypothesis(hyp, user);
 
@@ -263,7 +263,7 @@ public class ReconciliationServiceTest {
             bankTx(new BigDecimal("100.00"), LocalDate.now()),
             0.8, MatchType.EXACT_RULE
         );
-        doNothing().when(mockDataStore).saveReconciliationRecords(anyList());
+        doNothing().when(mockDataStore).saveReviewApproval(any(), any());
 
         ReconciliationRecord record = service.confirmHypothesis(hyp, user);
 
@@ -277,7 +277,7 @@ public class ReconciliationServiceTest {
             bankTx(new BigDecimal("200.00"), LocalDate.now()),
             0.9, MatchType.EXACT_RULE
         );
-        doNothing().when(mockDataStore).saveReconciliationRecords(anyList());
+        doNothing().when(mockDataStore).saveReviewApproval(any(), any());
 
         ReconciliationRecord record = service.confirmHypothesis(hyp, user);
 
@@ -292,7 +292,7 @@ public class ReconciliationServiceTest {
             bankTx(new BigDecimal("100.00"), LocalDate.now()),
             0.8, MatchType.EXACT_RULE
         );
-        doNothing().when(mockDataStore).saveReconciliationRecords(anyList());
+        doNothing().when(mockDataStore).saveReviewApproval(any(), any());
 
         service.confirmHypothesis(hyp, user);
 
@@ -306,11 +306,11 @@ public class ReconciliationServiceTest {
             bankTx(new BigDecimal("100.00"), LocalDate.now()),
             0.8, MatchType.EXACT_RULE
         );
-        doNothing().when(mockDataStore).saveReconciliationRecords(anyList());
+        doNothing().when(mockDataStore).saveReviewApproval(any(), any());
 
         service.confirmHypothesis(hyp, user);
 
-        verify(mockDataStore).saveReconciliationRecords(anyList());
+        verify(mockDataStore).saveReviewApproval(any(), any());
     }
 
     // ─────────────────────────────────────────────────────────────────────────
