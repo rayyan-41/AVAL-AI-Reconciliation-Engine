@@ -18,7 +18,7 @@
         <Button text="Back to clients" styleClass="work-back" onAction="#handleExit" />
       </HBox>
       <StackPane styleClass="work-nav">
-      <HBox fx:id="workspaceTabs" alignment="CENTER_LEFT" spacing="6">
+      <HBox alignment="CENTER_LEFT" spacing="6">
         <ToggleButton fx:id="tabFinance" text="Overview" styleClass="work-tab" onAction="#showFinance" />
         <ToggleButton fx:id="tabRecon" text="Reconcile" styleClass="work-tab" onAction="#showRecon" />
         <ToggleButton fx:id="tabManual" text="Review" styleClass="work-tab" onAction="#showManual" disable="true">

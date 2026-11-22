@@ -123,16 +123,10 @@ public class ReconController {
     };
 
     private static final String[] PIPELINE_LABELS = {
-        "Prepare", "Rule Match", "Semantic AI", "Score", "Persist",
+        "Prepare", "Rule match", "Semantic match", "Review policy", "Save results",
     };
 
     public void initialize() {
-        java.time.LocalDate now = java.time.LocalDate.now();
-        periodLabel.setText(
-            "Period: " +
-                now.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH))
-        );
-
         UIAnimationUtil.applyButtonPressFeedback(btnRecon);
         UIAnimationUtil.applyButtonPressFeedback(btnReview);
         setupTransactionTable(ledgerTable, lDateCol, lRefCol, lNarrCol, lTypeCol, lAmtCol);
@@ -543,7 +537,7 @@ public class ReconController {
         if (min.isEmpty() || max.isEmpty()) {
             return "—";
         }
-        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH);
+        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("MMM d, uuuu", Locale.ENGLISH);
         return min.get().format(fmt) + " – " + max.get().format(fmt);
     }
 
@@ -805,8 +799,10 @@ public class ReconController {
         MainUIContext ctx = MainUIContext.getInstance();
         List<StandardizedTransaction> ledger = ctx.getStandardizedLedgerTransactions();
         List<StandardizedTransaction> bank = ctx.getStandardizedBankTransactions();
-        boolean ledgerReady = ledger != null && !ledger.isEmpty();
-        boolean bankReady = bank != null && !bank.isEmpty();
+        String range = dateRange(java.util.stream.Stream.concat(ledger.stream(), bank.stream()).toList());
+        periodLabel.setText("—".equals(range) ? "Period not set" : "Period: " + range);
+        boolean ledgerReady = !ledger.isEmpty();
+        boolean bankReady = !bank.isEmpty();
         btnRecon.setDisable(matchingInProgress || !(ledgerReady && bankReady));
 
         applyStepChip(stepLedger, "Ledger needed", "Ledger ready", ledgerReady);

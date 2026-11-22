@@ -1011,6 +1011,7 @@
     -fx-min-width: 116; -fx-padding: 8 11; -fx-background-radius: 7;
     -fx-border-radius: 7; -fx-border-color: #e8dfe2;
 }
+.run-stage .pl-label { -fx-text-fill: #51464a; }
 .run-stage:active { -fx-background-color: #f8eaee; -fx-border-color: #d8a8b7; }
 .run-stage:active .pl-label { -fx-text-fill: #800020; }
 .review-page .mc-table .table-row-cell:decision-saved { -fx-background-color: #edf6ee; }

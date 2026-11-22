@@ -22,7 +22,6 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
-import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
@@ -64,7 +63,6 @@ public class WorkspaceController implements IWorkspaceController {
 
     private Node activeView;
     private Animation pageEntrance;
-    @FXML private HBox workspaceTabs;
     @FXML private Region tabIndicator;
     private TranslateTransition indicatorMotion;
 
@@ -130,9 +128,13 @@ public class WorkspaceController implements IWorkspaceController {
                 positionIndicator(tab, previous != null);
             }
         });
-        workspaceTabs.layoutBoundsProperty().addListener(
-            (observable, previous, bounds) -> positionIndicator(selectedWorkspaceTab(), false)
-        );
+        for (ToggleButton tab : List.of(tabFinance, tabRecon, tabManual, tabReport)) {
+            tab.boundsInParentProperty().addListener((observable, before, after) -> {
+                if (tab.isSelected()) {
+                    positionIndicator(tab, false);
+                }
+            });
+        }
         tabFinance.setSelected(true);
         showFinance();
     }
@@ -148,7 +150,7 @@ public class WorkspaceController implements IWorkspaceController {
         if (indicatorMotion != null) {
             indicatorMotion.stop();
         }
-        double target = tab.getLayoutX() + (tab.getWidth() - tabIndicator.getWidth()) / 2;
+        double target = tab.getLayoutX() + (tab.getWidth() - tabIndicator.prefWidth(-1)) / 2;
         if (!animate || UIAnimationUtil.isReducedMotion()) {
             tabIndicator.setTranslateX(target);
             return;
