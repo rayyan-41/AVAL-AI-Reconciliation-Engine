@@ -5,7 +5,7 @@ import aval.domain.core.MatchingConfig;
 import aval.domain.core.ReconciliationWorkspace;
 import aval.persistence.DataStore;
 import aval.ui.MainUIContext;
-import aval.ui.util.MockUIProvider;
+import aval.ui.util.UIAnimationUtil;
 import java.util.List;
 import java.util.UUID;
 import javafx.application.Platform;
@@ -20,6 +20,7 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Dialog;
@@ -28,6 +29,7 @@ import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.input.KeyCode;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
@@ -38,9 +40,8 @@ public class RegistryController {
     @FXML private Label userLabel;
     @FXML private TableView<ClientOrganization> clientTable;
     @FXML private TableColumn<ClientOrganization, String> nameCol;
-    @FXML private TableColumn<ClientOrganization, String> industryCol;
-    @FXML private TableColumn<ClientOrganization, String> statusCol;
-    @FXML private TableColumn<ClientOrganization, Void> arrowCol;
+    @FXML private TableColumn<ClientOrganization, String> contactCol;
+    @FXML private Button openClientButton;
 
     //-------------- Attributes ----------------------//
     private ObservableList<ClientOrganization> allClients;
@@ -85,100 +86,42 @@ public class RegistryController {
             }
         });
 
-        industryCol.setCellValueFactory(cd -> {
-            String name = cd.getValue().getName();
-            String ind = name.contains("Retail") ? "Retail & eCommerce" :
-                         name.contains("Logistics") ? "Transportation & Logistics" :
-                         name.contains("Trust") ? "Financial Services" :
-                         name.contains("Estates") ? "Real Estate" :
-                         "Enterprise Holding";
-            return new SimpleStringProperty(ind);
+        contactCol.setCellValueFactory(cell -> {
+            String contact = cell.getValue().getContactMetadata();
+            return new SimpleStringProperty(contact == null || contact.isBlank() ? "—" : contact);
         });
-
-        statusCol.setCellValueFactory(cd -> {
-            String name = cd.getValue().getName();
-            String st = name.contains("Trust") ? "Active" :
-                        name.contains("Logistics") ? "Pending" :
-                        name.contains("Retail") ? "Active" :
-                        "Review";
-            return new SimpleStringProperty(st);
-        });
-
-        statusCol.setCellFactory(col -> new TableCell<>() {
-            @Override
-            protected void updateItem(String status, boolean empty) {
-                super.updateItem(status, empty);
-                if (empty || status == null) {
-                    setGraphic(null);
-                    setText(null);
-                    return;
-                }
-                Label badge = new Label(status);
-                badge.getStyleClass().add("badge");
-                switch (status.toLowerCase()) {
-                    case "active":
-                        badge.getStyleClass().add("badge-active");
-                        break;
-                    case "pending":
-                        badge.getStyleClass().add("badge-pending");
-                        break;
-                    default:
-                        badge.getStyleClass().add("badge-review");
-                        break;
-                }
-                setGraphic(badge);
-                setText(null);
-            }
-        });
-
-        arrowCol.setCellFactory(col -> new TableCell<>() {
-            @Override
-            protected void updateItem(Void item, boolean empty) {
-                super.updateItem(item, empty);
-                if (empty || getTableRow().getItem() == null) {
-                    setGraphic(null);
-                    return;
-                }
-                Label arrow = new Label("→");
-                arrow.setStyle("-fx-text-fill: -fx-text-ghost; -fx-font-weight: bold; -fx-font-size: 16px;");
-                setGraphic(arrow);
-            }
-        });
-
         clientTable.setItems(filtered);
-        clientTable.setColumnResizePolicy(TableView.UNCONSTRAINED_RESIZE_POLICY);
-        nameCol
-            .prefWidthProperty()
-            .bind(clientTable.widthProperty().subtract(5).multiply(0.40));
-        industryCol
-            .prefWidthProperty()
-            .bind(clientTable.widthProperty().subtract(5).multiply(0.25));
-        statusCol
-            .prefWidthProperty()
-            .bind(clientTable.widthProperty().subtract(5).multiply(0.25));
-        arrowCol
-            .prefWidthProperty()
-            .bind(clientTable.widthProperty().subtract(5).multiply(0.10));
+        clientTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        clientTable.setPlaceholder(new Label("No clients to show"));
+        openClientButton.disableProperty().bind(
+            clientTable.getSelectionModel().selectedItemProperty().isNull()
+        );
+        UIAnimationUtil.applyButtonPressFeedback(openClientButton);
+        clientTable.setOnKeyPressed(event -> {
+            if (event.getCode() == KeyCode.ENTER) {
+                handleOpenSelected();
+                event.consume();
+            }
+        });
 
         DataStore ds = MainUIContext.getInstance().getDataStore();
         if (ds == null) {
-            allClients.setAll(MockUIProvider.getMockClients(7));
+            clientTable.setPlaceholder(new Label("Client storage is unavailable"));
             return;
         }
 
+        clientTable.setPlaceholder(new Label("Loading clients…"));
         Task<List<ClientOrganization>> loadTask = new Task<>() {
             @Override
             protected List<ClientOrganization> call() {
                 return ds.findAllClients();
             }
         };
-        loadTask.setOnSucceeded(e -> allClients.setAll(loadTask.getValue()));
-        loadTask.setOnFailed(e ->
-            System.err.println(
-                "Failed to load clients from database: " +
-                loadTask.getException().getMessage()
-            )
-        );
+        loadTask.setOnSucceeded(e -> {
+            allClients.setAll(loadTask.getValue());
+            clientTable.setPlaceholder(new Label("No clients to show"));
+        });
+        loadTask.setOnFailed(e -> clientTable.setPlaceholder(new Label("Could not load clients")));
         Thread loadThread = new Thread(loadTask);
         loadThread.setDaemon(true);
         loadThread.start();
@@ -187,10 +130,15 @@ public class RegistryController {
     @FXML
     private void handleRowClick(MouseEvent e) {
         if (e.getClickCount() == 2) {
-            ClientOrganization selected = clientTable.getSelectionModel().getSelectedItem();
-            if (selected != null) {
-                openWorkspace(selected);
-            }
+            handleOpenSelected();
+        }
+    }
+
+    @FXML
+    private void handleOpenSelected() {
+        ClientOrganization selected = clientTable.getSelectionModel().getSelectedItem();
+        if (selected != null) {
+            openWorkspace(selected);
         }
     }
 

@@ -13,37 +13,37 @@
     fx:controller="aval.ui.controller.RegistryController">
 
   <!-- Topbar -->
-  <HBox styleClass="reg-topbar" alignment="CENTER_LEFT">
-    <Label text="AIRE" styleClass="reg-wm-aval" />
-    <Label text="V1.0.0" styleClass="reg-wm-aire" />
+  <HBox styleClass="work-masthead" spacing="14" alignment="CENTER_LEFT">
+    <Label text="AIRE" styleClass="work-brand" />
     <Region HBox.hgrow="ALWAYS" />
-    <Label fx:id="userLabel" styleClass="tb-user" />
-    <Button text="Sign out" onAction="#handleSignOut" styleClass="btn-ghost" />
+    <Label fx:id="userLabel" styleClass="work-detail" />
+    <Button text="Sign out" onAction="#handleSignOut" styleClass="work-back" />
   </HBox>
 
   <!-- Content -->
-  <VBox VBox.vgrow="ALWAYS" styleClass="reg-body" alignment="TOP_CENTER">
-    <VBox maxWidth="760" spacing="16">
+  <VBox VBox.vgrow="ALWAYS" styleClass="review-page" alignment="TOP_CENTER">
+    <VBox maxWidth="1080" VBox.vgrow="ALWAYS" styleClass="reconcile-card" spacing="14">
       <HBox alignment="CENTER_LEFT" spacing="16">
         <VBox spacing="3">
-          <Label text="Client Registry" styleClass="reg-title" />
-          <Label text="Select a company to enter its workspace." styleClass="reg-sub" />
+          <Label text="Clients" styleClass="rev-page-title" />
+          <Label text="Search for a client and open their workspace." styleClass="reg-sub" />
         </VBox>
         <Region HBox.hgrow="ALWAYS" />
-        <Button text="+ Add Client" styleClass="btn-accent" onAction="#handleAddClient" />
+        <Button text="Add client" styleClass="rev-primary" onAction="#handleAddClient" />
       </HBox>
-      <TextField fx:id="searchField" promptText="Search..."
+      <TextField fx:id="searchField" promptText="Search by name or client ID" accessibleText="Search clients"
           styleClass="reg-search-field" />
       <TableView fx:id="clientTable" VBox.vgrow="ALWAYS"
                  styleClass="client-table"
                  onMouseClicked="#handleRowClick">
         <columns>
           <TableColumn fx:id="nameCol"     text="Company"  prefWidth="280" />
-          <TableColumn fx:id="industryCol" text="Industry" prefWidth="240" />
-          <TableColumn fx:id="statusCol"   text="Status"   prefWidth="120" />
-          <TableColumn fx:id="arrowCol"    text=""         prefWidth="60"  />
+          <TableColumn fx:id="contactCol" text="Contact" prefWidth="240" />
         </columns>
       </TableView>
+      <HBox alignment="CENTER_RIGHT">
+        <Button fx:id="openClientButton" text="Open workspace" styleClass="rev-primary" onAction="#handleOpenSelected" />
+      </HBox>
     </VBox>
   </VBox>
 
