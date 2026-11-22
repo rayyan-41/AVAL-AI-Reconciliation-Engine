@@ -13,6 +13,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
@@ -41,6 +43,33 @@ public class RuleBasedMatchingEngineTest {
 
     private StandardizedTransaction tx(BigDecimal amount, LocalDate date) {
         return tx(amount, date, TransactionType.DEBIT);
+    }
+
+    @Test
+    void indexedSearchPreservesExhaustiveCandidatesAndTheirOrder() {
+        LocalDate first = LocalDate.of(2025, 1, 1);
+        var ledger = List.of(tx(new BigDecimal("0.00"), first),
+            tx(new BigDecimal("10.0"), first.plusDays(7)),
+            tx(new BigDecimal("-10.000"), first.plusDays(7)));
+        var bank = List.of(tx(BigDecimal.ZERO, first.plusDays(7)),
+            tx(new BigDecimal("10"), first),
+            tx(new BigDecimal("10.000"), first.plusDays(14)),
+            tx(new BigDecimal("-10"), first.plusDays(15)),
+            tx(new BigDecimal("-10.10"), first.plusDays(7)));
+        List<List<UUID>> expected = new ArrayList<>();
+        for (var left : ledger) {
+            for (var right : bank) {
+                if (left.getAmount().compareTo(right.getAmount()) == 0
+                    && Math.abs(ChronoUnit.DAYS.between(left.getValueDate(), right.getValueDate())) <= 7) {
+                    expected.add(List.of(left.getTransactionId(), right.getTransactionId()));
+                }
+            }
+        }
+        var actual = engine.generateHypotheses(ledger, bank).stream()
+            .map(match -> List.of(match.getLedgerTransaction().getTransactionId(),
+                match.getBankTransaction().getTransactionId()))
+            .toList();
+        assertEquals(expected, actual);
     }
 
     // ── exact match ──────────────────────────────────────────────────────────

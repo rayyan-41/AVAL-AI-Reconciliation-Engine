@@ -6,9 +6,12 @@ import aval.common.enums.MatchType;
 import aval.domain.ai.MatchHypothesis;
 import aval.domain.ai.StandardizedTransaction;
 import aval.domain.core.MatchingConfig;
+import java.math.BigDecimal;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 //@desc:   Deterministic engine that uses hard-coded business rules (Exact Amount, Date Proximity) to find matches.
 //@grasp:  Concrete Strategy, High Cohesion
@@ -32,24 +35,26 @@ public class RuleBasedMatchingEngine implements MatchingEngine {
         List<MatchHypothesis> hypotheses = new ArrayList<>();
         int dateToleranceDays = matchingConfig.getRuleBasedDateToleranceDays();
 
-        // Logic: Iterate through ledger transactions and find potential matches in bank data
-        // For a prototype, O(N*M) is acceptable. For production, we would use a hash-map by amount.
+        Map<BigDecimal, List<StandardizedTransaction>> bankByAmount = new HashMap<>();
+        for (StandardizedTransaction bank : bankTransactions) {
+            bankByAmount.computeIfAbsent(bank.getAmount().stripTrailingZeros(), amount -> new ArrayList<>())
+                .add(bank);
+        }
+
         for (StandardizedTransaction ledger : ledgerTransactions) {
-            for (StandardizedTransaction bank : bankTransactions) {
-                if (isMatch(ledger, bank, dateToleranceDays)) {
+            List<StandardizedTransaction> sameAmount = bankByAmount.getOrDefault(
+                ledger.getAmount().stripTrailingZeros(), List.of()
+            );
+            for (StandardizedTransaction bank : sameAmount) {
+                long daysBetween = Math.abs(ChronoUnit.DAYS.between(ledger.getValueDate(), bank.getValueDate()));
+                if (daysBetween <= dateToleranceDays) {
                     MatchHypothesis hypothesis = new MatchHypothesis(
-                        ledger,
-                        bank,
-                        EXACT_MATCH_CONFIDENCE,
-                        MatchType.EXACT_RULE
+                        ledger, bank, EXACT_MATCH_CONFIDENCE, MatchType.EXACT_RULE
                     );
                     hypothesis.setJustification(
                         "Exact amount match within " + dateToleranceDays + "-day tolerance window."
                     );
                     hypotheses.add(hypothesis);
-
-                    // Note: In a real scenario, we'd mark these as 'considered'
-                    // to avoid one-to-many duplicates, but we leave that to the Service orchestrator.
                 }
             }
         }
@@ -57,25 +62,4 @@ public class RuleBasedMatchingEngine implements MatchingEngine {
         return hypotheses;
     }
 
-    /**
-     * Business Rule: Transactions match if they have the exact same amount
-     * and occur within the configured number of days of each other.
-     */
-    private boolean isMatch(
-        StandardizedTransaction ledger,
-        StandardizedTransaction bank,
-        int dateToleranceDays
-    ) {
-        boolean sameAmount =
-            ledger.getAmount().compareTo(bank.getAmount()) == 0;
-
-        long daysBetween = Math.abs(
-            ChronoUnit.DAYS.between(ledger.getValueDate(), bank.getValueDate())
-        );
-        boolean withinDateRange = daysBetween <= dateToleranceDays;
-
-        // Transaction types should usually be opposite (e.g. Ledger Credit vs Bank Debit)
-        // or handled by the standardization layer to be comparable.
-        return sameAmount && withinDateRange;
-    }
 }
