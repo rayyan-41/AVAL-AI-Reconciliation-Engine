@@ -60,7 +60,8 @@ button:disabled, .disabled { opacity: .45; cursor: default; }
 .primary, .secondary { padding: .5rem 1.3rem; border: 1.5px solid var(--red); }
 .primary { background: var(--red); color: #fff; }
 .secondary { background: #fff; color: var(--red); }
-.link { border: 0; background: none; color: var(--red); padding: .25rem .6rem; }
+.link { border: 0; background: none; color: var(--red); padding: .25rem .6rem; text-decoration: none; }
+.demo-entry a.link { justify-self: center; }
 .large { min-height: 52px; padding-inline: 1.75rem; font-size: 1.05rem; }
 .primary:active:not(:disabled), .secondary:active:not(:disabled), .link:active:not(:disabled) { transform: scale(.97); }
 @media (hover: hover) and (pointer: fine) {

@@ -6,7 +6,8 @@
   "scripts": {
     "test": "node --test src/derive.test.ts src/demo.test.ts",
     "dev": "vite",
-    "build": "tsc --noEmit && vite build"
+    "build": "tsc --noEmit && vite build",
+    "build:portfolio": "tsc --noEmit && vite build --base=/play-assets/aval-systems/"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",

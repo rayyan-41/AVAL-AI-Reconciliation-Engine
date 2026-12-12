@@ -52,6 +52,7 @@ export function App() {
             <a href="#/" className="wordmark" aria-label="AIRE, all clients">AIRE</a>
             <span className="tag">Demo</span>
             <span className="who">{session.user.fullName}<small>{session.user.location}</small></span>
+            <a className="link" href="/projects/aval-systems">← Portfolio</a>
             <button className="link" onClick={signOut}>Sign out</button>
           </header>
           {route ? <Workspace key={route.id} id={route.id} tab={route.tab} /> : <Clients />}

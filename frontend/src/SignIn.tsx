@@ -66,6 +66,7 @@ export function SignIn({ onSignIn }: { onSignIn: (user: User) => void }) {
         <p className="muted">
           Results are recorded from a real run. Signing up, your own files and email are switched off here.
         </p>
+        <a className="link" href="/projects/aval-systems">← Back to the portfolio</a>
       </div>
     </main>
   )
