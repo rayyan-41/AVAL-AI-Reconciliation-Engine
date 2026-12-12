@@ -1,5 +1,5 @@
-import { useRef, useState, type FormEvent } from 'react'
-import { api, type NewUser, type User } from './api'
+import { useRef, useState } from 'react'
+import { api, type User } from './api'
 import { gsap, still, useGSAP } from './motion'
 
 // Illustrative entries: which ledger row (left) ties to which bank row (right).
@@ -39,28 +39,17 @@ export function Threads({ tied }: { tied?: number }) {
 }
 
 export function SignIn({ onSignIn }: { onSignIn: (user: User) => void }) {
-  const [creating, setCreating] = useState(false)
-  const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const root = useRef<HTMLElement>(null)
 
   useGSAP(() => {
     if (still()) return
-    gsap.from('form > *', { opacity: 0, y: 12, duration: 0.45, ease: 'out', stagger: 0.04, clearProps: 'all' })
-  }, { scope: root, dependencies: [creating] })
+    gsap.from('.demo-entry > *', { opacity: 0, y: 12, duration: 0.45, ease: 'out', stagger: 0.06, clearProps: 'all' })
+  }, { scope: root })
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const form = Object.fromEntries(new FormData(event.currentTarget)) as unknown as NewUser
+  async function enter() {
     setBusy(true)
-    setError('')
-    try {
-      if (creating) await api.register(form)
-      onSignIn((await api.login(form.username, form.password)).user)
-    } catch (e) {
-      setError((e as Error).message)
-      setBusy(false)
-    }
+    onSignIn((await api.login()).user)
   }
 
   return (
@@ -70,41 +59,14 @@ export function SignIn({ onSignIn }: { onSignIn: (user: User) => void }) {
         <Threads />
         <p className="brand-line">Intelligent Reconciliation<br />For Modern Finance.</p>
       </section>
-      <form onSubmit={submit} key={String(creating)}>
-        <h1>{creating ? 'Create account' : 'Sign in'}</h1>
-        {creating && (
-          <div className="pair">
-            <label>Full name<input name="fullName" required maxLength={100} autoComplete="name" /></label>
-            <label>CNIC<input name="cnic" required maxLength={20} /></label>
-          </div>
-        )}
-        <label>Username<input name="username" required maxLength={50} autoComplete="username" autoFocus /></label>
-        <label>Password<input name="password" type="password" required maxLength={72}
-          autoComplete={creating ? 'new-password' : 'current-password'} /></label>
-        {creating && (
-          <div className="pair">
-            <label>Role
-              <select name="role">
-                <option value="ACCOUNTANT">Finance Officer</option>
-                <option value="ADMIN">System Officer</option>
-              </select>
-            </label>
-            <label>Location
-              <select name="location">
-                <option>DHA V</option>
-                <option>BAHRIA PHASE 4</option>
-              </select>
-            </label>
-          </div>
-        )}
-        {error && <p className="error" role="alert">{error}</p>}
-        <button className="primary large" disabled={busy}>
-          {busy ? 'One moment…' : creating ? 'Create account' : 'Sign in'}
-        </button>
-        <button type="button" className="link" onClick={() => { setCreating(!creating); setError('') }}>
-          {creating ? 'I already have an account' : 'Create an account'}
-        </button>
-      </form>
+      <div className="demo-entry">
+        <h1>Try AIRE</h1>
+        <p>A guided demo with a sample retailer's ledger and bank statement: 500 entries against 497.</p>
+        <button className="primary large" disabled={busy} onClick={enter}>Open the demo account</button>
+        <p className="muted">
+          Results are recorded from a real run. Signing up, your own files and email are switched off here.
+        </p>
+      </div>
     </main>
   )
 }

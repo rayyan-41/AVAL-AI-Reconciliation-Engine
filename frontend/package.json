@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test src/derive.test.ts",
+    "test": "node --test src/derive.test.ts src/demo.test.ts",
     "dev": "vite",
     "build": "tsc --noEmit && vite build"
   },

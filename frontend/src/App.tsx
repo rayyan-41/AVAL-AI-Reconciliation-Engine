@@ -50,6 +50,7 @@ export function App() {
         <>
           <header className="topbar">
             <a href="#/" className="wordmark" aria-label="AIRE, all clients">AIRE</a>
+            <span className="tag">Demo</span>
             <span className="who">{session.user.fullName}<small>{session.user.location}</small></span>
             <button className="link" onClick={signOut}>Sign out</button>
           </header>

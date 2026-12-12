@@ -1,5 +1,6 @@
-import { useRef, useState, type DragEvent } from 'react'
+import { useRef, useState } from 'react'
 import { api, type Side, type Tx } from './api'
+import { SAMPLE_FILES } from './demo'
 import { amount, date, total, words } from './format'
 import { Matching } from './Matching'
 import { Count, gsap, Icon, still, useGSAP } from './motion'
@@ -17,8 +18,8 @@ export function Reconcile(props: ViewProps) {
   return (
     <>
       <div className="sources">
-        <Source {...props} side="ledger" title="Internal ledger" accept=".xlsx" rows={state.ledger} file={state.ledgerFile} />
-        <Source {...props} side="bank" title="Bank statement" accept=".pdf" rows={state.bank} file={state.bankFile} />
+        <Source {...props} side="ledger" title="Internal ledger" rows={state.ledger} file={state.ledgerFile} />
+        <Source {...props} side="bank" title="Bank statement" rows={state.bank} file={state.bankFile} />
       </div>
 
       <section className="next" aria-live="polite">
@@ -45,10 +46,9 @@ export function Reconcile(props: ViewProps) {
   )
 }
 
-type SourceProps = ViewProps & { side: Side; title: string; accept: string; rows: Tx[]; file: string | null }
+type SourceProps = ViewProps & { side: Side; title: string; rows: Tx[]; file: string | null }
 
-function Source({ id, state, busy, act, side, title, accept, rows, file }: SourceProps) {
-  const [over, setOver] = useState(false)
+function Source({ id, state, busy, act, side, title, rows, file }: SourceProps) {
   const [sending, setSending] = useState(false)
   const root = useRef<HTMLElement>(null)
   const locked = busy || state.stage !== null
@@ -61,40 +61,23 @@ function Source({ id, state, busy, act, side, title, accept, rows, file }: Sourc
     }
   }, { scope: root, dependencies: [sending, rows.length] })
 
-  async function send(picked: File | undefined) {
-    if (!picked || locked) return
+  async function load() {
+    if (locked) return
     setSending(true)
-    await act(() => api.upload(id, side, picked))
+    await act(() => api.upload(id, side))
     setSending(false)
   }
 
-  const drop = (e: DragEvent) => {
-    e.preventDefault()
-    setOver(false)
-    send(e.dataTransfer.files[0])
-  }
-
-  const picker = (label: string, className: string) => (
-    <label className={className + (locked ? ' disabled' : '')}>
-      {label}
-      <input type="file" accept={accept} disabled={locked}
-        onChange={e => { send(e.target.files?.[0]); e.target.value = '' }} />
-    </label>
-  )
-
   return (
-    <section ref={root} className={'sheet source' + (over ? ' over' : '')} aria-label={title}
-      onDragOver={e => { e.preventDefault(); setOver(true) }}
-      onDragLeave={() => setOver(false)} onDrop={drop}>
+    <section ref={root} className="sheet source" aria-label={title}>
       <div className="source-head">
         <div>
           <h2>{title}</h2>
           <p className="muted">
             {sending ? 'Reading and indexing. Large files take a few minutes.'
-              : rows.length ? `${file ?? 'Saved earlier'}` : `An ${accept} file`}
+              : rows.length ? file : `Sample file: ${SAMPLE_FILES[side]}`}
           </p>
         </div>
-        {rows.length > 0 && !sending && picker('Replace', 'link')}
       </div>
       {sending ? (
         <div className="scanning" role="progressbar" aria-label={`Loading ${title}`}>
@@ -104,8 +87,8 @@ function Source({ id, state, busy, act, side, title, accept, rows, file }: Sourc
       ) : rows.length === 0 ? (
         <div className="dropzone">
           <Icon name="file" />
-          <p>Drop the file here</p>
-          {picker('Browse files', 'secondary')}
+          <p>Your own files are switched off in the demo.</p>
+          <button className="secondary" disabled={locked} onClick={load}>Load the sample file</button>
         </div>
       ) : (
         <>
