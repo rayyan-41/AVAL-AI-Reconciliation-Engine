@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { outcomes, shared, swipeDecision } from './derive.ts'
+import { agree, outcomes, parse, swipeDecision } from './derive.ts'
 
 const pair = (status: string, ledger: string, bank: string) => ({ status, ledger: { id: ledger }, bank: { id: bank } })
 
@@ -18,7 +18,13 @@ test('a swipe needs real travel or a real throw', () => {
   assert.equal(swipeDecision(2, 5000, 600), null)
 })
 
-test('shared words ignore case and punctuation', () => {
-  const words = shared('Rent, REF-1 | DEBIT', 'rent ref-1').filter(w => w.both).map(w => w.text)
-  assert.deepEqual(words, ['Rent,', 'REF-1'])
+test('both narrative shapes split into readable parts', () => {
+  assert.deepEqual(parse('Platform Fees (Shopify) | 6200 | PrimePack Packaging | REF-02672885 | DEBIT | -420,772.16'),
+    { title: 'Platform Fees (Shopify)', party: 'PrimePack Packaging', reference: 'REF-02672885', account: '6200' })
+  assert.deepEqual(parse('Platform Fees (Shopify) — PrimePack Pa REF-02672885 -'),
+    { title: 'Platform Fees (Shopify)', party: 'PrimePack Pa', reference: 'REF-02672885', account: '' })
+  assert.equal(parse('CASH WITHDRAWAL').title, 'CASH WITHDRAWAL')
+  assert.equal(agree('PrimePack Packaging', 'PrimePack Pa'), true)
+  assert.equal(agree('REF-1', 'REF-2'), false)
+  assert.equal(agree('', 'x'), null)
 })

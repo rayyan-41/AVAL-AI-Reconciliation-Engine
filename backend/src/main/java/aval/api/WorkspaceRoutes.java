@@ -87,6 +87,12 @@ final class WorkspaceRoutes {
             ctx.json(session.view());
         });
 
+        app.post(base + "/review/undo", ctx -> {
+            WorkspaceSession session = session(ctx);
+            session.undo();
+            ctx.json(session.view());
+        });
+
         app.post(base + "/link", ctx -> {
             Link in = ctx.bodyAsClass(Link.class);
             WorkspaceSession session = session(ctx);

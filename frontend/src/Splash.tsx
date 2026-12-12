@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { gsap, still, useGSAP } from './motion'
+import { Threads } from './SignIn'
 
 const MESSAGES = [
   'Initializing AVAL AIRE runtime...',
@@ -40,6 +41,8 @@ export function Splash({ onDone }: { onDone: () => void }) {
         <p className="splash-version splash-rest">V1.1.0</p>
         <p className="splash-tagline splash-rest">Intelligent Reconciliation<br />For Modern Finance.</p>
       </div>
+      {/* One pair ties with each loading step. */}
+      <div className="splash-threads"><Threads tied={step === MESSAGES.length ? 6 : step} /></div>
       <p className="splash-log" role="status">{MESSAGES[step - 1] ?? 'Initializing...'}</p>
       <div className="splash-bar" aria-hidden="true" style={{ transform: `scaleX(${step / MESSAGES.length})` }} />
     </div>

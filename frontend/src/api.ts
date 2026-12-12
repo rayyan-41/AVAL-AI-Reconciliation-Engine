@@ -20,6 +20,7 @@ export type Workspace = {
   error: string | null
   notice?: string
   hasRun: boolean
+  canUndo: boolean
   ledger: Tx[]
   bank: Tx[]
   ledgerFile: string | null
@@ -73,6 +74,7 @@ export const api = {
   reconcile: (client: string) => call<Workspace>(`${at(client)}/reconcile`, {}),
   review: (client: string, ids: string[], approve: boolean) =>
     call<Workspace>(`${at(client)}/review`, { ids, approve }),
+  undo: (client: string) => call<Workspace>(`${at(client)}/review/undo`, {}),
   link: (client: string, ledgerId: string, bankId: string, note: string) =>
     call<Workspace>(`${at(client)}/link`, { ledgerId, bankId, note }),
   consolidate: (client: string, ledgerIds: string[], bankIds: string[], tolerancePct: number) =>

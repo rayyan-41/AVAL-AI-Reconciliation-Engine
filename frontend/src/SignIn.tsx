@@ -8,10 +8,11 @@ const BANK = ['15,561.06', '3,200.00', '842.50', '7,100.26', '22,661.32', '5,494
 const PAIRS = LEDGER.map((value, from) => ({ from, to: BANK.indexOf(value) }))
 const y = (row: number) => 30 + row * 60
 
-function Threads() {
+/** Ledger amounts tying to bank amounts. Loops by itself, or shows the first `tied` pairs when told how many. */
+export function Threads({ tied }: { tied?: number }) {
   const root = useRef<SVGSVGElement>(null)
   useGSAP(() => {
-    if (still()) return
+    if (still() || tied !== undefined) return
     const tl = gsap.timeline({ repeat: -1, repeatDelay: 0.6, delay: 0.4 })
     PAIRS.forEach((_, i) => {
       tl.from(`.thread-${i}`, { strokeDashoffset: 1, duration: 0.7, ease: 'inOut' }, i * 0.45)
@@ -21,9 +22,9 @@ function Threads() {
   }, { scope: root })
 
   return (
-    <svg ref={root} className="threads" viewBox="0 0 560 360" aria-hidden="true">
+    <svg ref={root} className={tied === undefined ? 'threads' : 'threads stepped'} viewBox="0 0 560 360" aria-hidden="true">
       {PAIRS.map(({ from, to }, i) => (
-        <g key={i}>
+        <g key={i} className={tied !== undefined && i < tied ? 'tied' : undefined}>
           <path className={`thread thread-${i}`} pathLength={1} d={`M150 ${y(from)}C280 ${y(from)} 280 ${y(to)} 410 ${y(to)}`} />
           <g className={`tie-${i}`}>
             <text x={136} y={y(from)} textAnchor="end">{LEDGER[from]}</text>

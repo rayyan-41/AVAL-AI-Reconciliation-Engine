@@ -17,7 +17,9 @@ import aval.service.ReconciliationService;
 import aval.service.ReportService;
 import io.javalin.http.ConflictResponse;
 import java.io.IOException;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -47,6 +49,8 @@ final class WorkspaceSession {
     private final List<UnresolvableRecord> exceptions = new ArrayList<>();
     private final List<Anomaly> anomalies = new ArrayList<>();
     private boolean hasRun;
+    /** One entry per review action: each match it changed, with the justification it had before. */
+    private final Deque<Map<MatchHypothesis, String>> decisions = new ArrayDeque<>();
     /** Non-null while a long job runs; holds the current pipeline stage. */
     private String stage;
     private String error;
@@ -88,6 +92,7 @@ final class WorkspaceSession {
         records.clear();
         exceptions.clear();
         anomalies.clear();
+        decisions.clear();
         hasRun = false;
         stage = null;
     }
@@ -116,6 +121,7 @@ final class WorkspaceSession {
                 records.addAll(result.getAutoReconciledRecords());
                 exceptions.clear();
                 anomalies.clear();
+                decisions.clear();
                 anomalies.addAll(detector.identifyAnomalies(unmatched(ledger), unmatched(bank)));
                 hasRun = true;
                 stage = null;
@@ -148,21 +154,46 @@ final class WorkspaceSession {
     /** Approves or rejects pending matches; approving one rejects the others that share a side. */
     synchronized void review(List<UUID> ids, boolean approve, SystemUser user) {
         requireIdle();
-        for (MatchHypothesis match : matches) {
-            if (!ids.contains(match.getHypothesisId()) || match.getStatus() != HypothesisStatus.PENDING_REVIEW) {
-                continue;
-            }
-            if (!approve) {
-                reconciliation.rejectHypothesis(match, user);
-                continue;
-            }
-            records.add(reconciliation.confirmHypothesis(match, user));
-            for (MatchHypothesis other : matches) {
-                if (other.getStatus() == HypothesisStatus.PENDING_REVIEW && sharesSide(match, other)) {
-                    reconciliation.rejectHypothesis(other, user);
+        Map<MatchHypothesis, String> changed = new LinkedHashMap<>();
+        try {
+            for (MatchHypothesis match : matches) {
+                if (!ids.contains(match.getHypothesisId()) || match.getStatus() != HypothesisStatus.PENDING_REVIEW) {
+                    continue;
+                }
+                String before = match.getJustification();
+                if (!approve) {
+                    reconciliation.rejectHypothesis(match, user);
+                    changed.put(match, before);
+                    continue;
+                }
+                records.add(reconciliation.confirmHypothesis(match, user));
+                changed.put(match, before);
+                for (MatchHypothesis other : matches) {
+                    if (other.getStatus() == HypothesisStatus.PENDING_REVIEW && sharesSide(match, other)) {
+                        String otherBefore = other.getJustification();
+                        reconciliation.rejectHypothesis(other, user);
+                        changed.put(other, otherBefore);
+                    }
                 }
             }
+        } finally {
+            // Recorded even when a later save fails, so what did happen can still be undone.
+            if (!changed.isEmpty()) decisions.push(changed);
         }
+    }
+
+    /** Puts the last review action's matches back into the waiting pile. */
+    synchronized void undo() {
+        requireIdle();
+        Map<MatchHypothesis, String> last = decisions.peek();
+        if (last == null) throw new ConflictResponse("There is nothing to undo.");
+        last.forEach((match, justification) -> {
+            match.setStatus(HypothesisStatus.PENDING_REVIEW);
+            match.setJustification(justification);
+        });
+        records.removeIf(record -> last.containsKey(record.getHypothesis()));
+        reconciliation.reopen(List.copyOf(last.keySet()));
+        decisions.pop();
     }
 
     private List<StandardizedTransaction> pick(List<StandardizedTransaction> source, List<UUID> ids) {
@@ -240,6 +271,7 @@ final class WorkspaceSession {
         view.put("stage", stage);
         view.put("error", error);
         view.put("hasRun", hasRun);
+        view.put("canUndo", !decisions.isEmpty());
         view.put("ledger", ledger.stream().map(Tx::of).toList());
         view.put("bank", bank.stream().map(Tx::of).toList());
         view.put("ledgerFile", ledgerFile);

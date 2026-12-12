@@ -17,10 +17,27 @@ export function swipeDecision(x: number, velocity: number, width: number): 'appr
   return projected > 0 ? 'approve' : 'reject'
 }
 
-const plain = (word: string) => word.toLowerCase().replace(/[^a-z0-9]/g, '')
+export const plain = (word: string) => word.toLowerCase().replace(/[^a-z0-9]/g, '')
 
-/** Splits a narrative into words, flagging those the other narrative also has. */
-export function shared(narrative: string, other: string) {
-  const theirs = new Set(other.split(/\s+/).map(plain).filter(Boolean))
-  return narrative.split(/(\s+)/).map(text => ({ text, both: theirs.has(plain(text)) }))
+/**
+ * Splits an imported line into the parts a person reads. Ledger rows arrive as
+ * "what | account | who | reference | type | balance", bank rows as "what — who reference".
+ */
+export function parse(narrative: string) {
+  const reference = narrative.match(/\bREF-?\w+/i)?.[0] ?? ''
+  if (narrative.includes('|')) {
+    const [title, ...rest] = narrative.split('|').map(part => part.trim())
+    const account = rest.find(part => /^\d{3,6}$/.test(part)) ?? ''
+    const party = rest.find(part => part !== account && part !== reference
+      && !/^(debit|credit)$/i.test(part) && !/^-?[\d,.]+$/.test(part)) ?? ''
+    return { title, party, reference, account }
+  }
+  const [title, ...rest] = narrative.replace(reference, '').replace(/[\s-]+$/, '').split(' — ')
+  return { title: title.trim(), party: rest.join(' — ').trim(), reference, account: '' }
+}
+
+/** Banks cut long names short, so a prefix counts. Null when either side has nothing to compare. */
+export function agree(a: string, b: string) {
+  const [x, y] = [plain(a), plain(b)]
+  return x && y ? x.startsWith(y) || y.startsWith(x) : null
 }

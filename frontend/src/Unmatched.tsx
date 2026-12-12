@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { api, type Tx } from './api'
+import { parse } from './derive'
 import { amount, date, total, words } from './format'
 import { gsap, still, useGSAP } from './motion'
 import type { ViewProps } from './Workspace'
@@ -48,7 +49,10 @@ export function Unmatched({ id, state, busy, act }: ViewProps) {
             <li key={t.id}>
               <label>
                 <input type="checkbox" checked={picked.has(t.id)} onChange={() => toggle(t.id)} />
-                <span>{t.narrative}<small>{date(t.date)}, {words(t.type)}</small></span>
+                <span title={t.narrative}>
+                  {parse(t.narrative).title}
+                  <small>{[parse(t.narrative).party, parse(t.narrative).reference, date(t.date), words(t.type)].filter(Boolean).join(', ')}</small>
+                </span>
                 <b>{amount(t.amount)}</b>
               </label>
             </li>

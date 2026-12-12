@@ -353,6 +353,23 @@ public class DataStore {
         }
     }
 
+    /** Removes the reconciliation records of hypotheses whose approval is being undone. */
+    public void deleteReconciliationRecords(List<UUID> hypothesisIds) {
+        String sql = "DELETE FROM reconciliation_records WHERE hypothesis_id = ?";
+        try (
+            Connection conn = dataSource.getConnection();
+            PreparedStatement pstmt = conn.prepareStatement(sql)
+        ) {
+            for (UUID id : hypothesisIds) {
+                pstmt.setObject(1, id);
+                pstmt.addBatch();
+            }
+            pstmt.executeBatch();
+        } catch (SQLException e) {
+            throw new IllegalStateException("Could not undo the decision.", e);
+        }
+    }
+
     public void saveReconciliationRecords(List<ReconciliationRecord> records) {
         String sql =
             "INSERT INTO reconciliation_records (record_id, hypothesis_id, confirming_user_id, reconciled_at) VALUES (?, ?, ?, ?)";

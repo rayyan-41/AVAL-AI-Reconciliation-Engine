@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, type Match, type Tx } from './api'
-import { shared, swipeDecision } from './derive'
+import { agree, parse, swipeDecision } from './derive'
 import { amount, date, daysApart, percent, words } from './format'
 import { Draggable, gsap, Icon, InertiaPlugin, still, useGSAP } from './motion'
 import type { ViewProps } from './Workspace'
 
-/** One suggested match at a time. Drag it, press A or R, or use the buttons. */
+/** One suggested match at a time. Drag it, press A or R, or use the buttons. Decisions can be undone. */
 export function Deck({ id, state, busy, act }: ViewProps) {
   const pending = state.matches.filter(m => m.status === 'PENDING_REVIEW')
   const decided = state.matches.filter(m => m.status === 'APPROVED' || m.status === 'REJECTED').length
-  const [skipped, setSkipped] = useState(0)
+  const [skipped, setSkipped] = useState(0) // position in the waiting pile
   const [flying, setFlying] = useState(false)
-  const match = pending.length ? pending[skipped % pending.length] : undefined
+  const at = pending.length ? ((skipped % pending.length) + pending.length) % pending.length : 0
+  const match = pending[at]
   const root = useRef<HTMLElement>(null)
   const locked = busy || flying || state.stage !== null
 
@@ -27,9 +28,15 @@ export function Deck({ id, state, busy, act }: ViewProps) {
     setFlying(false)
   }
 
+  const undo = () => {
+    if (state.canUndo && !locked) act(() => api.undo(id))
+  }
+
   // The listeners below are attached once per card, so they call through a ref.
   const latest = useRef(decide)
   latest.current = decide
+  const latestUndo = useRef(undo)
+  latestUndo.current = undo
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -38,6 +45,8 @@ export function Deck({ id, state, busy, act }: ViewProps) {
       if (letter === 'a') latest.current(true)
       else if (letter === 'r') latest.current(false)
       else if (letter === 's') setSkipped(n => n + 1)
+      else if (letter === 'b') setSkipped(n => n - 1)
+      else if (letter === 'u') latestUndo.current()
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
@@ -111,50 +120,85 @@ export function Deck({ id, state, busy, act }: ViewProps) {
             <button className="secondary large" disabled={locked} onClick={() => decide(false)}>
               <Icon name="cross" />Reject<kbd>R</kbd>
             </button>
-            {pending.length > 1 && (
-              <button className="link" disabled={locked} onClick={() => setSkipped(n => n + 1)}>Skip<kbd>S</kbd></button>
-            )}
             <button className="primary large" disabled={locked} onClick={() => decide(true)}>
               <Icon name="check" />Approve<kbd>A</kbd>
             </button>
           </div>
         </>
       )}
+      <div className="steps">
+        {pending.length > 1 && (
+          <>
+            <button className="link" disabled={locked} onClick={() => setSkipped(n => n - 1)}>
+              <Icon name="back" />Previous<kbd>B</kbd>
+            </button>
+            <span className="muted">{at + 1} of {pending.length}</span>
+            <button className="link" disabled={locked} onClick={() => setSkipped(n => n + 1)}>
+              Skip<Icon name="next" /><kbd>S</kbd>
+            </button>
+          </>
+        )}
+        {state.canUndo && (
+          <button className="secondary" disabled={locked} onClick={undo}>Undo last decision<kbd>U</kbd></button>
+        )}
+      </div>
     </section>
   )
 }
 
-function Entry({ title, tx, other }: { title: string; tx: Tx; other: Tx }) {
+function Entry({ side, tx }: { side: string; tx: Tx }) {
+  const { title, party, reference, account } = parse(tx.narrative)
+  const fields = [['Counterparty', party], ['Reference', reference], ['Account', account]].filter(([, value]) => value)
   return (
     <div className="entry">
-      <h3>{title}</h3>
+      <h3>{side}</h3>
       <p className="money">{amount(tx.amount)}</p>
       <p className="muted">{words(tx.type)}, {date(tx.date)}</p>
-      <p className="narrative">
-        {shared(tx.narrative, other.narrative).map((w, i) => (w.both ? <mark key={i}>{w.text}</mark> : w.text))}
-      </p>
+      <p className="title">{title}</p>
+      <dl>
+        {fields.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+      </dl>
+      <details>
+        <summary>Original text</summary>
+        <p>{tx.narrative}</p>
+      </details>
     </div>
+  )
+}
+
+function Check({ label, same, detail }: { label: string; same: boolean; detail?: string }) {
+  return (
+    <li className={same ? 'agrees' : 'differs'}>
+      <Icon name={same ? 'check' : 'cross'} />{detail ?? `${same ? 'Same' : 'Different'} ${label}`}
+    </li>
   )
 }
 
 function Card({ match }: { match: Match }) {
   const difference = Math.abs(Math.abs(match.ledger.amount) - Math.abs(match.bank.amount))
   const days = daysApart(match.ledger.date, match.bank.date)
+  const [ledger, bank] = [parse(match.ledger.narrative), parse(match.bank.narrative)]
+  const party = agree(ledger.party, bank.party)
+  const reference = agree(ledger.reference, bank.reference)
   return (
     <article className="card">
       <span className="stamp yes" aria-hidden="true">Approve</span>
       <span className="stamp no" aria-hidden="true">Reject</span>
-      <Entry title="Ledger" tx={match.ledger} other={match.bank} />
+      <Entry side="Ledger" tx={match.ledger} />
       <div className="tie">
         <span className="line" aria-hidden="true" />
         <p className="confidence">
           <strong>{percent(match.confidence)}</strong>
           {match.type === 'AI_PROBABILISTIC' ? 'matched by meaning' : 'matched by rule'}
         </p>
-        <p className={difference ? 'differs' : 'agrees'}>{difference ? `Differs by ${amount(difference)}` : 'Same amount'}</p>
-        <p className={days ? 'differs' : 'agrees'}>{days ? `${days} day${days > 1 ? 's' : ''} apart` : 'Same date'}</p>
+        <ul className="checks">
+          <Check label="amount" same={!difference} detail={difference ? `Differs by ${amount(difference)}` : undefined} />
+          <Check label="date" same={!days} detail={days ? `${days} day${days > 1 ? 's' : ''} apart` : undefined} />
+          {party !== null && <Check label="counterparty" same={party} />}
+          {reference !== null && <Check label="reference" same={reference} />}
+        </ul>
       </div>
-      <Entry title="Bank" tx={match.bank} other={match.ledger} />
+      <Entry side="Bank" tx={match.bank} />
       {match.note && <p className="why">{match.note}</p>}
     </article>
   )

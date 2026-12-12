@@ -106,6 +106,12 @@ class WorkspaceSessionTest {
         assertEquals(4, count(session, "PENDING_REVIEW")); // the fees are a true tie
 
         session.review(matches(session).stream().map(WorkspaceSession.Match::id).toList(), true, user);
+        session.undo();
+        assertEquals(4, count(session, "PENDING_REVIEW"));
+        assertEquals(0, count(session, "APPROVED"));
+        assertEquals(false, session.view().get("canUndo"));
+
+        session.review(matches(session).stream().map(WorkspaceSession.Match::id).toList(), true, user);
         assertEquals(2, count(session, "APPROVED"));
         assertEquals(0, count(session, "PENDING_REVIEW"));
         assertEquals(0, size(session.view(), "unmatchedLedger"));

@@ -177,6 +177,12 @@ public class ReconciliationService {
         return kept;
     }
 
+    /** Puts decided hypotheses, already set back to pending by the caller, back into the database. */
+    public void reopen(List<MatchHypothesis> hypotheses) {
+        dataStore.deleteReconciliationRecords(hypotheses.stream().map(MatchHypothesis::getHypothesisId).toList());
+        dataStore.saveMatchHypotheses(hypotheses);
+    }
+
     private void notifyStage(
         MatchingProgressListener listener,
         MatchingProgressListener.Stage stage
