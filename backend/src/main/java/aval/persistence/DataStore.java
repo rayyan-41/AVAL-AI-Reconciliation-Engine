@@ -95,12 +95,16 @@ public class DataStore {
      */
     public List<Object[]> findSimilarBankTransactions(
         SemanticEmbedding ledgerEmbedding,
+        List<UUID> eligibleBankIds,
         int limit
     ) throws SQLException {
+        if (eligibleBankIds.isEmpty()) {
+            return List.of();
+        }
         String sql =
             "SELECT transaction_id, value_date, amount, narrative, transaction_type, source_dataset_id, " +
             "(embedding <=> ?::vector) as distance " +
-            "FROM standardized_bank " +
+            "FROM standardized_bank WHERE transaction_id = ANY (?) AND embedding IS NOT NULL " +
             "ORDER BY distance, transaction_id " +
             "LIMIT ?";
 
@@ -109,23 +113,29 @@ public class DataStore {
             Connection conn = dataSource.getConnection();
             PreparedStatement pstmt = conn.prepareStatement(sql)
         ) {
-            pstmt.setString(1, formatVector(ledgerEmbedding.getVector()));
-            pstmt.setInt(2, limit);
-            try (ResultSet rs = pstmt.executeQuery()) {
-                while (rs.next()) {
-                    StandardizedTransaction tx = new StandardizedTransaction(
-                        (UUID) rs.getObject("transaction_id"),
-                        rs.getDate("value_date").toLocalDate(),
-                        rs.getBigDecimal("amount"),
-                        rs.getString("narrative"),
-                        TransactionType.valueOf(
-                            rs.getString("transaction_type")
-                        ),
-                        (UUID) rs.getObject("source_dataset_id")
-                    );
-                    double distance = rs.getDouble("distance");
-                    results.add(new Object[] { tx, distance });
+            java.sql.Array ids = conn.createArrayOf("uuid", eligibleBankIds.toArray(UUID[]::new));
+            try {
+                pstmt.setString(1, formatVector(ledgerEmbedding.getVector()));
+                pstmt.setArray(2, ids);
+                pstmt.setInt(3, limit);
+                try (ResultSet rs = pstmt.executeQuery()) {
+                    while (rs.next()) {
+                        StandardizedTransaction tx = new StandardizedTransaction(
+                            (UUID) rs.getObject("transaction_id"),
+                            rs.getDate("value_date").toLocalDate(),
+                            rs.getBigDecimal("amount"),
+                            rs.getString("narrative"),
+                            TransactionType.valueOf(
+                                rs.getString("transaction_type")
+                            ),
+                            (UUID) rs.getObject("source_dataset_id")
+                        );
+                        double distance = rs.getDouble("distance");
+                        results.add(new Object[] { tx, distance });
+                    }
                 }
+            } finally {
+                ids.free();
             }
         }
         return results;

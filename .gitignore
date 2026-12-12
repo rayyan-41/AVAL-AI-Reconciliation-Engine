@@ -65,4 +65,8 @@ ehthumbs_vista.db
 .env.local
 
 # Local runtime configuration
-src/main/resources/aval.properties
+backend/src/main/resources/aval.properties
+
+# Frontend
+node_modules/
+dist/

@@ -111,29 +111,30 @@ docker compose up -d
 ```
 *Wait approximately 30-60 seconds for the `aval-ollama-pull` container to finish downloading the `nomic-embed-text` model.*
 
-### Step 3: Build the Project
-Use the bundled Maven Wrapper to download dependencies and compile the code.
+### Step 3: Run the web app (v1.1, in progress)
+Needs Node.js 20.19+ or 22.12+. It covers sign-in, clients, file upload, matching, review and the report. Start Docker first (`docker compose up -d`).
 
-**Linux / macOS:**
-```bash
-./mvnw clean install
+Start the API:
+```powershell
+cd backend
+.\mvnw.cmd compile exec:java "-Dexec.mainClass=aval.api.ApiServer"
 ```
-**Windows:**
-```cmd
-mvnw.cmd clean install
+In a second terminal, start the React app and open http://localhost:5173:
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+On Linux / macOS use `./mvnw` in place of `.\mvnw.cmd`.
+
+### The JavaFX app
+The full desktop interface stays available until the web app replaces it:
+```powershell
+cd backend
+.\mvnw.cmd javafx:run
 ```
 
-### Step 4: Run the JavaFX Application
-Launch the graphical interface:
-
-**Linux / macOS:**
-```bash
-./mvnw javafx:run
-```
-**Windows:**
-```cmd
-mvnw.cmd javafx:run
-```
+Put your settings in `backend/src/main/resources/aval.properties` (copy `aval.properties.template`).
 
 ---
 
@@ -150,8 +151,10 @@ AVAL-AI-Reconciliation-Engine/
 │   │   └── company_ledger_brightline.xlsx
 │   └── scenario_02_uc9_uc10/
 ├── docs/                     # Comprehensive UML, Domain, and Sequence diagrams
-└── src/main/java/aval/
+├── frontend/                 # React + TypeScript web interface
+└── backend/src/main/java/aval/
     ├── Main.java             # JavaFX Application Entry Point
+    ├── api/                  # HTTP API used by the React frontend
     ├── common/enums/         # Shared Enums (DatasetStatus, MatchType, etc.)
     ├── domain/               # POJOs and Entity Models
     │   ├── ai/               # AI Models (SemanticEmbedding, MatchHypothesis)

@@ -5,6 +5,7 @@
 //@gof:    N/A
 package aval;
 
+import aval.common.Config;
 import aval.domain.core.MatchingConfig;
 import aval.engine.AnomalyDetectionEngine;
 import aval.engine.HybridMatchingEngine;
@@ -21,10 +22,6 @@ import aval.service.ReportService;
 import aval.ui.MainUIContext;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.IOException;
-import java.io.InputStream;
 import java.util.Properties;
 import javafx.application.Application;
 import javafx.application.Platform;
@@ -40,40 +37,6 @@ import javafx.stage.StageStyle;
  * Main entry point for the AVAL AI Reconciliation Engine.
  */
 public class Main extends Application {
-
-    private static Properties loadConfig() throws IOException {
-        Properties props = new Properties();
-        try (
-            InputStream classpathStream = Main.class.getResourceAsStream(
-                "/aval.properties"
-            )
-        ) {
-            if (classpathStream != null) {
-                props.load(classpathStream);
-                return props;
-            }
-        }
-        File externalFile = new File("aval.properties");
-        if (externalFile.exists()) {
-            try (InputStream fileStream = new FileInputStream(externalFile)) {
-                props.load(fileStream);
-                return props;
-            }
-        }
-        throw new IOException(
-            "aval.properties not found. Copy aval.properties.template to aval.properties and fill in your values."
-        );
-    }
-
-    private static String requireProperty(Properties config, String key) {
-        String value = config.getProperty(key);
-        if (value == null || value.isBlank()) {
-            throw new IllegalStateException(
-                "Missing required configuration key: " + key
-            );
-        }
-        return value;
-    }
 
     @Override
     public void start(Stage primaryStage) {
@@ -98,14 +61,14 @@ public class Main extends Application {
             HikariDataSource hikariDataSource = null;
 
             try {
-                Properties appConfig = loadConfig();
+                Properties appConfig = Config.load();
                 HikariConfig hikariConfig = new HikariConfig();
-                hikariConfig.setJdbcUrl(requireProperty(appConfig, "db.url"));
+                hikariConfig.setJdbcUrl(Config.require(appConfig, "db.url"));
                 hikariConfig.setUsername(
-                    requireProperty(appConfig, "db.username")
+                    Config.require(appConfig, "db.username")
                 );
                 hikariConfig.setPassword(
-                    requireProperty(appConfig, "db.password")
+                    Config.require(appConfig, "db.password")
                 );
                 hikariConfig.setMaximumPoolSize(
                     Integer.parseInt(
@@ -121,8 +84,8 @@ public class Main extends Application {
                 MatchingConfig matchingConfig = new MatchingConfig();
                 VectorizationEngine vectorizationEngine =
                     new LangChain4jVectorizationEngine(
-                        requireProperty(appConfig, "ollama.baseUrl"),
-                        requireProperty(appConfig, "ollama.model")
+                        Config.require(appConfig, "ollama.baseUrl"),
+                        Config.require(appConfig, "ollama.model")
                     );
 
                 MainUIContext context = MainUIContext.getInstance();
@@ -159,13 +122,13 @@ public class Main extends Application {
                 );
 
                 EmailService emailService = new EmailService(
-                    requireProperty(appConfig, "mail.smtp.host"),
+                    Config.require(appConfig, "mail.smtp.host"),
                     Integer.parseInt(
-                        requireProperty(appConfig, "mail.smtp.port")
+                        Config.require(appConfig, "mail.smtp.port")
                     ),
-                    requireProperty(appConfig, "mail.smtp.username"),
-                    requireProperty(appConfig, "mail.smtp.password"),
-                    requireProperty(appConfig, "mail.from")
+                    Config.require(appConfig, "mail.smtp.username"),
+                    Config.require(appConfig, "mail.smtp.password"),
+                    Config.require(appConfig, "mail.from")
                 );
                 context.setDataStore(dataStore);
                 context.setIngestionService(ingestionService);

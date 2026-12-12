@@ -20,7 +20,16 @@ import aval.engine.VectorizationEngine;
 import aval.persistence.DataStore;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import java.util.Collections;
 import java.util.List;
 
@@ -99,8 +108,14 @@ public class ReconciliationService {
             "system_auto", aval.common.enums.UserRole.ADMIN, "System"
         );
 
+        Set<MatchHypothesis> tied = new HashSet<>();
+        candidates = oneToOne(candidates, reviewFloor, tied);
+
         for (MatchHypothesis hypothesis : candidates) {
-            if (hypothesis.getConfidenceScore() >= threshold) {
+            if (tied.contains(hypothesis)) {
+                hypothesis.setStatus(HypothesisStatus.PENDING_REVIEW);
+                hypothesis.setJustification("Several equally good candidates: pick one.");
+            } else if (hypothesis.getConfidenceScore() >= threshold) {
                 hypothesis.setStatus(HypothesisStatus.AUTO_RECONCILED);
                 hypothesis.setJustification("Auto-reconciled: Score exceeds " + threshold);
                 autoRecords.add(new ReconciliationRecord(hypothesis, systemUser));
@@ -117,6 +132,49 @@ public class ReconciliationService {
 
         notifyStage(progressListener, MatchingProgressListener.Stage.COMPLETE);
         return new ReconciliationResult(candidates, autoRecords);
+    }
+
+    /**
+     * A transaction can only be reconciled once. The strongest, closest-dated candidate wins
+     * and weaker ones sharing either side are dropped. Equally good candidates are all kept
+     * and added to {@code tied}, so that a person chooses.
+     */
+    private static List<MatchHypothesis> oneToOne(
+        List<MatchHypothesis> candidates,
+        double reviewFloor,
+        Set<MatchHypothesis> tied
+    ) {
+        Comparator<MatchHypothesis> strength = Comparator
+            .comparingDouble((MatchHypothesis h) -> -h.getConfidenceScore())
+            .thenComparingLong(h -> Math.abs(ChronoUnit.DAYS.between(
+                h.getLedgerTransaction().getValueDate(), h.getBankTransaction().getValueDate())));
+        TreeMap<MatchHypothesis, List<MatchHypothesis>> ranks = new TreeMap<>(strength);
+        List<MatchHypothesis> kept = new ArrayList<>();
+        for (MatchHypothesis h : candidates) {
+            // Below the floor it is rejected anyway and claims nothing.
+            if (h.getConfidenceScore() < reviewFloor) kept.add(h);
+            else ranks.computeIfAbsent(h, key -> new ArrayList<>()).add(h);
+        }
+        Set<UUID> claimed = new HashSet<>();
+        for (List<MatchHypothesis> rank : ranks.values()) {
+            List<MatchHypothesis> open = rank.stream()
+                .filter(h -> !claimed.contains(h.getLedgerTransaction().getTransactionId())
+                    && !claimed.contains(h.getBankTransaction().getTransactionId()))
+                .toList();
+            Map<UUID, Long> uses = open.stream()
+                .flatMap(h -> Stream.of(h.getLedgerTransaction().getTransactionId(),
+                    h.getBankTransaction().getTransactionId()))
+                .collect(Collectors.groupingBy(id -> id, Collectors.counting()));
+            for (MatchHypothesis h : open) {
+                UUID ledgerId = h.getLedgerTransaction().getTransactionId();
+                UUID bankId = h.getBankTransaction().getTransactionId();
+                if (uses.get(ledgerId) > 1 || uses.get(bankId) > 1) tied.add(h);
+                claimed.add(ledgerId);
+                claimed.add(bankId);
+                kept.add(h);
+            }
+        }
+        return kept;
     }
 
     private void notifyStage(

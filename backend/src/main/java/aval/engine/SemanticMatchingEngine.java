@@ -10,6 +10,7 @@ import aval.domain.core.MatchingConfig;
 import aval.persistence.DataStore;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 //@desc:   Concrete strategy utilizing AI semantic embeddings to find non-obvious transaction matches.
 //@grasp:  Concrete Strategy, High Cohesion
@@ -37,6 +38,13 @@ public class SemanticMatchingEngine implements MatchingEngine {
         List<StandardizedTransaction> ledgerTransactions,
         List<StandardizedTransaction> bankTransactions
     ) {
+        if (bankTransactions.isEmpty()) {
+            return List.of();
+        }
+        List<UUID> eligibleBankIds = bankTransactions.stream()
+            .map(StandardizedTransaction::getTransactionId)
+            .distinct()
+            .toList();
         List<MatchHypothesis> hypotheses = new ArrayList<>();
         int maxCandidates = matchingConfig.getSemanticMaxCandidates();
 
@@ -50,6 +58,7 @@ public class SemanticMatchingEngine implements MatchingEngine {
                 List<Object[]> candidates =
                     dataStore.findSimilarBankTransactions(
                         ledgerEmbedding,
+                        eligibleBankIds,
                         maxCandidates
                     );
 
@@ -58,6 +67,9 @@ public class SemanticMatchingEngine implements MatchingEngine {
                     StandardizedTransaction bankTx =
                         (StandardizedTransaction) candidate[0];
                     double distance = (double) candidate[1];
+                    if (!Double.isFinite(distance)) {
+                        continue;
+                    }
 
                     // Convert cosine distance (0 to 2) to a confidence score (0 to 1)
                     // Cosine Distance = 1 - Cosine Similarity.
